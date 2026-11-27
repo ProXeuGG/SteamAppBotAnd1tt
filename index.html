@@ -19,17 +19,44 @@
   <p id="info"></p>
 
   <script>
+    const API_URL = "https://steam-bot-api.semenovsasha2102.workers.dev";
+
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
 
-    const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-    if (user) {
-      document.getElementById("hello").textContent = "Привет, " + user.first_name + "!";
-      document.getElementById("info").textContent = "Твой Telegram ID: " + user.id;
-    } else {
-      document.getElementById("hello").textContent = "Открой приложение через Telegram";
+    async function init() {
+      const hello = document.getElementById("hello");
+      const info = document.getElementById("info");
+
+      if (!tg.initData) {
+        hello.textContent = "Открой приложение через Telegram";
+        return;
+      }
+
+      try {
+        const res = await fetch(API_URL + "/api/me", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData: tg.initData }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          hello.textContent = "Ошибка авторизации";
+          info.textContent = data.error || "";
+          return;
+        }
+
+        hello.textContent = "Привет, " + data.user.first_name + "!";
+        info.textContent = "Привязано аккаунтов Steam: " + data.steam_accounts.length;
+      } catch (e) {
+        hello.textContent = "Не удалось связаться с сервером";
+        info.textContent = String(e);
+      }
     }
+
+    init();
   </script>
 </body>
 </html>
