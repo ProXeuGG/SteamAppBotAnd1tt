@@ -8,15 +8,47 @@
   <style>
     body {
       font-family: sans-serif;
+      margin: 0;
       padding: 20px;
       background: var(--tg-theme-bg-color, #fff);
       color: var(--tg-theme-text-color, #000);
     }
+    .acc {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+    }
+    .acc img { width: 48px; height: 48px; border-radius: 8px; }
+    .acc .name { font-weight: bold; }
+    .acc .id { font-size: 12px; opacity: 0.6; }
+    .acc .info { flex: 1; min-width: 0; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 16px;
+      cursor: pointer;
+      background: var(--tg-theme-button-color, #2481cc);
+      color: var(--tg-theme-button-text-color, #fff);
+    }
+    button.small { padding: 6px 10px; font-size: 13px; background: #c0392b; color: #fff; }
+    #actions { display: flex; gap: 8px; margin-top: 12px; }
+    #msg { margin-top: 12px; opacity: 0.8; }
   </style>
 </head>
 <body>
   <h2 id="hello">Загрузка...</h2>
-  <p id="info"></p>
+  <h3>Аккаунты Steam</h3>
+  <div id="accounts"></div>
+  <div id="actions" hidden>
+    <button id="linkBtn">Привязать Steam</button>
+    <button id="refreshBtn">Обновить</button>
+  </div>
+  <p id="msg"></p>
 
   <script>
     const API_URL = "https://steam-bot-api.semenovsasha2102.workers.dev";
@@ -25,38 +57,102 @@
     tg.ready();
     tg.expand();
 
-    async function init() {
-      const hello = document.getElementById("hello");
-      const info = document.getElementById("info");
+    const hello = document.getElementById("hello");
+    const msg = document.getElementById("msg");
+    const list = document.getElementById("accounts");
 
-      if (!tg.initData) {
-        hello.textContent = "Открой приложение через Telegram";
+    async function api(path, extra) {
+      const res = await fetch(API_URL + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: tg.initData, ...(extra || {}) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "error");
+      return data;
+    }
+
+    function renderAccounts(accounts) {
+      list.innerHTML = "";
+      if (accounts.length === 0) {
+        list.textContent = "Пока ничего не привязано.";
         return;
       }
+      for (const a of accounts) {
+        const row = document.createElement("div");
+        row.className = "acc";
 
-      try {
-        const res = await fetch(API_URL + "/api/me", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ initData: tg.initData }),
-        });
-        const data = await res.json();
+        const img = document.createElement("img");
+        img.src = a.avatar || "";
+        row.appendChild(img);
 
-        if (!res.ok) {
-          hello.textContent = "Ошибка авторизации";
-          info.textContent = data.error || "";
-          return;
-        }
+        const info = document.createElement("div");
+        info.className = "info";
+        const name = document.createElement("div");
+        name.className = "name";
+        name.textContent = a.persona_name || "Steam";
+        const id = document.createElement("div");
+        id.className = "id";
+        id.textContent = a.steam_id;
+        info.appendChild(name);
+        info.appendChild(id);
+        row.appendChild(info);
 
-        hello.textContent = "Привет, " + data.user.first_name + "!";
-        info.textContent = "Привязано аккаунтов Steam: " + data.steam_accounts.length;
-      } catch (e) {
-        hello.textContent = "Не удалось связаться с сервером";
-        info.textContent = String(e);
+        const del = document.createElement("button");
+        del.className = "small";
+        del.textContent = "Отвязать";
+        del.onclick = () => {
+          tg.showConfirm("Отвязать " + (a.persona_name || a.steam_id) + "?", async (ok) => {
+            if (!ok) return;
+            try {
+              const d = await api("/api/steam/unlink", { steam_id: a.steam_id });
+              renderAccounts(d.steam_accounts);
+            } catch (e) {
+              msg.textContent = "Не удалось отвязать: " + e.message;
+            }
+          });
+        };
+        row.appendChild(del);
+
+        list.appendChild(row);
       }
     }
 
-    init();
+    async function load() {
+      try {
+        const data = await api("/api/me");
+        hello.textContent = "Привет, " + data.user.first_name + "!";
+        renderAccounts(data.steam_accounts);
+      } catch (e) {
+        hello.textContent = "Не удалось войти";
+        msg.textContent = String(e.message);
+      }
+    }
+
+    document.getElementById("linkBtn").onclick = async () => {
+      msg.textContent = "";
+      try {
+        const data = await api("/api/steam/start");
+        tg.openLink(data.url);
+        msg.textContent = "После входа в Steam вернись сюда и нажми «Обновить».";
+      } catch (e) {
+        msg.textContent = e.message === "limit"
+          ? "Достигнут лимит аккаунтов."
+          : "Ошибка: " + e.message;
+      }
+    };
+
+    document.getElementById("refreshBtn").onclick = load;
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) load();
+    });
+
+    if (!tg.initData) {
+      hello.textContent = "Открой приложение через Telegram";
+    } else {
+      document.getElementById("actions").hidden = false;
+      load();
+    }
   </script>
 </body>
 </html>
