@@ -6,26 +6,38 @@
   <title>Steam Бот</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    * { box-sizing: border-box; }
     body {
       font-family: sans-serif;
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       background: var(--tg-theme-bg-color, #fff);
       color: var(--tg-theme-text-color, #000);
     }
-    .acc {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+    h2, h3 { margin: 0 0 12px; }
+    .muted { opacity: 0.6; font-size: 13px; }
+    select, input[type=text] {
+      width: 100%;
       padding: 10px;
-      margin-bottom: 8px;
-      border-radius: 12px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(128,128,128,0.3);
       background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+      color: var(--tg-theme-text-color, #000);
+      margin-bottom: 10px;
     }
-    .acc img { width: 48px; height: 48px; border-radius: 8px; }
-    .acc .name { font-weight: bold; }
-    .acc .id { font-size: 12px; opacity: 0.6; }
-    .acc .info { flex: 1; min-width: 0; }
+    .tabs { display: flex; gap: 6px; margin: 10px 0 14px; }
+    .tab {
+      flex: 1;
+      padding: 10px 4px;
+      font-size: 14px;
+      background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+      color: var(--tg-theme-text-color, #000);
+    }
+    .tab.active {
+      background: var(--tg-theme-button-color, #2481cc);
+      color: var(--tg-theme-button-text-color, #fff);
+    }
     button {
       border: none;
       border-radius: 10px;
@@ -36,18 +48,64 @@
       color: var(--tg-theme-button-text-color, #fff);
     }
     button.small { padding: 6px 10px; font-size: 13px; background: #c0392b; color: #fff; }
+    .card {
+      padding: 12px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+    }
+    .row { display: flex; align-items: center; gap: 12px; }
+    .row .grow { flex: 1; min-width: 0; }
+    .avatar { width: 64px; height: 64px; border-radius: 12px; }
+    .acc img { width: 48px; height: 48px; border-radius: 8px; }
+    .name { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .stat { padding: 12px; border-radius: 12px; background: var(--tg-theme-secondary-bg-color, #f0f0f0); }
+    .stat .v { font-size: 22px; font-weight: bold; }
+    .stat .l { font-size: 12px; opacity: 0.6; }
+    .game { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+    .game img { width: 92px; height: 43px; border-radius: 6px; object-fit: cover; background: rgba(128,128,128,0.2); }
+    .game .hrs { font-size: 13px; opacity: 0.7; white-space: nowrap; }
+    .bar { height: 4px; border-radius: 2px; background: rgba(128,128,128,0.25); margin-top: 4px; }
+    .bar div { height: 100%; border-radius: 2px; background: var(--tg-theme-button-color, #2481cc); }
     #actions { display: flex; gap: 8px; margin-top: 12px; }
     #msg { margin-top: 12px; opacity: 0.8; }
   </style>
 </head>
 <body>
   <h2 id="hello">Загрузка...</h2>
-  <h3>Аккаунты Steam</h3>
-  <div id="accounts"></div>
-  <div id="actions" hidden>
-    <button id="linkBtn">Привязать Steam</button>
-    <button id="refreshBtn">Обновить</button>
+
+  <div id="main" hidden>
+    <select id="accSelect"></select>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="profile">Профиль</button>
+      <button class="tab" data-tab="library">Библиотека</button>
+      <button class="tab" data-tab="accounts">Аккаунты</button>
+    </div>
+
+    <div id="tab-profile"></div>
+
+    <div id="tab-library" hidden>
+      <input type="text" id="search" placeholder="Поиск по названию">
+      <select id="sort">
+        <option value="hours">Сначала больше всего часов</option>
+        <option value="name">По алфавиту</option>
+        <option value="never">Только не запускавшиеся</option>
+      </select>
+      <div id="libList"></div>
+      <button id="moreBtn" hidden>Показать ещё</button>
+    </div>
+
+    <div id="tab-accounts" hidden>
+      <div id="accounts"></div>
+      <div id="actions">
+        <button id="linkBtn">Привязать Steam</button>
+        <button id="refreshBtn">Обновить</button>
+      </div>
+    </div>
   </div>
+
   <p id="msg"></p>
 
   <script>
@@ -57,9 +115,31 @@
     tg.ready();
     tg.expand();
 
+    const state = { accounts: [], current: null, lib: null, shown: 50 };
+    const PAGE_SIZE = 50;
+
     const hello = document.getElementById("hello");
     const msg = document.getElementById("msg");
-    const list = document.getElementById("accounts");
+
+    // ---------- Вспомогательные функции ----------
+    function el(tag, className, text) {
+      const e = document.createElement(tag);
+      if (className) e.className = className;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+
+    function hours(min) {
+      return (min / 60).toFixed(min >= 6000 ? 0 : 1);
+    }
+
+    function gameImg(appid) {
+      const img = el("img");
+      img.loading = "lazy";
+      img.src = "https://cdn.cloudflare.steamstatic.com/steam/apps/" + appid + "/header.jpg";
+      img.onerror = () => { img.style.visibility = "hidden"; };
+      return img;
+    }
 
     async function api(path, extra) {
       const res = await fetch(API_URL + path, {
@@ -72,57 +152,249 @@
       return data;
     }
 
-    function renderAccounts(accounts) {
-      list.innerHTML = "";
-      if (accounts.length === 0) {
-        list.textContent = "Пока ничего не привязано.";
+    // ---------- Вкладки ----------
+    function showTab(name) {
+      for (const t of ["profile", "library", "accounts"]) {
+        document.getElementById("tab-" + t).hidden = t !== name;
+      }
+      document.querySelectorAll(".tab").forEach((b) =>
+        b.classList.toggle("active", b.dataset.tab === name)
+      );
+    }
+    document.querySelectorAll(".tab").forEach((b) => {
+      b.onclick = () => showTab(b.dataset.tab);
+    });
+
+    // ---------- Профиль ----------
+    function renderProfile() {
+      const box = document.getElementById("tab-profile");
+      box.innerHTML = "";
+      const lib = state.lib;
+
+      if (!lib) {
+        box.appendChild(el("p", "muted", "Сначала привяжи аккаунт Steam во вкладке «Аккаунты»."));
         return;
       }
-      for (const a of accounts) {
-        const row = document.createElement("div");
-        row.className = "acc";
+      if (lib.private) {
+        box.appendChild(el("p", "", "Профиль или игры в Steam закрыты. Открой их: Steam → Профиль → Редактировать профиль → Приватность → Профиль и Игры = «Открытый». Потом нажми «Обновить» во вкладке «Аккаунты»."));
+        return;
+      }
 
-        const img = document.createElement("img");
+      const head = el("div", "card row");
+      const av = el("img", "avatar");
+      av.src = lib.account.avatar || "";
+      head.appendChild(av);
+      const hi = el("div", "grow");
+      hi.appendChild(el("div", "name", lib.account.persona_name || "Steam"));
+      hi.appendChild(el("div", "muted", lib.account.steam_id));
+      head.appendChild(hi);
+      box.appendChild(head);
+
+      const stats = el("div", "stats");
+      const items = [
+        [lib.total_games, "игр в библиотеке"],
+        [hours(lib.total_minutes), "часов всего"],
+        [lib.never_played, "ни разу не запускал"],
+        [lib.total_games ? Math.round((lib.never_played / lib.total_games) * 100) + "%" : "0%", "бэклог"],
+      ];
+      for (const [v, l] of items) {
+        const s = el("div", "stat");
+        s.appendChild(el("div", "v", String(v)));
+        s.appendChild(el("div", "l", l));
+        stats.appendChild(s);
+      }
+      box.appendChild(stats);
+
+      box.appendChild(el("h3", "", "Топ-5 по времени"));
+      const top = lib.games.slice(0, 5);
+      const maxMin = top.length ? top[0][2] || 1 : 1;
+      for (const g of top) {
+        const r = el("div", "game");
+        r.appendChild(gameImg(g[0]));
+        const mid = el("div", "grow");
+        mid.style.flex = "1";
+        mid.style.minWidth = "0";
+        mid.appendChild(el("div", "name", g[1]));
+        const bar = el("div", "bar");
+        const fill = el("div");
+        fill.style.width = Math.round((g[2] / maxMin) * 100) + "%";
+        bar.appendChild(fill);
+        mid.appendChild(bar);
+        r.appendChild(mid);
+        r.appendChild(el("div", "hrs", hours(g[2]) + " ч"));
+        box.appendChild(r);
+      }
+
+      box.appendChild(el("h3", "", "За последние 2 недели"));
+      if (lib.recent.length === 0) {
+        box.appendChild(el("p", "muted", "Ничего не играл."));
+      }
+      for (const g of lib.recent) {
+        const r = el("div", "game");
+        r.appendChild(gameImg(g[0]));
+        const mid = el("div", "name", g[1]);
+        mid.style.flex = "1";
+        r.appendChild(mid);
+        r.appendChild(el("div", "hrs", hours(g[2]) + " ч"));
+        box.appendChild(r);
+      }
+    }
+
+    // ---------- Библиотека ----------
+    function renderLibrary(reset) {
+      if (reset) state.shown = PAGE_SIZE;
+      const list = document.getElementById("libList");
+      const more = document.getElementById("moreBtn");
+      list.innerHTML = "";
+      more.hidden = true;
+
+      const lib = state.lib;
+      if (!lib || lib.private) {
+        list.appendChild(el("p", "muted", "Нет данных. Проверь вкладки «Профиль» и «Аккаунты»."));
+        return;
+      }
+
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const sort = document.getElementById("sort").value;
+
+      let games = lib.games.slice();
+      if (q) games = games.filter((g) => g[1].toLowerCase().includes(q));
+      if (sort === "never") games = games.filter((g) => g[2] === 0);
+      if (sort === "name" || sort === "never") {
+        games.sort((a, b) => a[1].localeCompare(b[1]));
+      }
+
+      list.appendChild(el("div", "muted", "Найдено: " + games.length));
+
+      for (const g of games.slice(0, state.shown)) {
+        const r = el("div", "game");
+        r.appendChild(gameImg(g[0]));
+        const mid = el("div", "name", g[1]);
+        mid.style.flex = "1";
+        r.appendChild(mid);
+        r.appendChild(el("div", "hrs", g[2] ? hours(g[2]) + " ч" : "не играл"));
+        list.appendChild(r);
+      }
+
+      if (games.length > state.shown) more.hidden = false;
+    }
+
+    document.getElementById("search").oninput = () => renderLibrary(true);
+    document.getElementById("sort").onchange = () => renderLibrary(true);
+    document.getElementById("moreBtn").onclick = () => {
+      state.shown += PAGE_SIZE;
+      renderLibrary(false);
+    };
+
+    // ---------- Аккаунты ----------
+    function renderAccounts() {
+      const list = document.getElementById("accounts");
+      list.innerHTML = "";
+      if (state.accounts.length === 0) {
+        list.appendChild(el("p", "muted", "Пока ничего не привязано."));
+        return;
+      }
+      for (const a of state.accounts) {
+        const row = el("div", "card row acc");
+        const img = el("img");
         img.src = a.avatar || "";
         row.appendChild(img);
 
-        const info = document.createElement("div");
-        info.className = "info";
-        const name = document.createElement("div");
-        name.className = "name";
-        name.textContent = a.persona_name || "Steam";
-        const id = document.createElement("div");
-        id.className = "id";
-        id.textContent = a.steam_id;
-        info.appendChild(name);
-        info.appendChild(id);
+        const info = el("div", "grow");
+        info.appendChild(el("div", "name", a.persona_name || "Steam"));
+        info.appendChild(el("div", "muted", a.steam_id));
         row.appendChild(info);
 
-        const del = document.createElement("button");
-        del.className = "small";
-        del.textContent = "Отвязать";
+        const del = el("button", "small", "Отвязать");
         del.onclick = () => {
           tg.showConfirm("Отвязать " + (a.persona_name || a.steam_id) + "?", async (ok) => {
             if (!ok) return;
             try {
               const d = await api("/api/steam/unlink", { steam_id: a.steam_id });
-              renderAccounts(d.steam_accounts);
+              await applyAccounts(d.steam_accounts);
             } catch (e) {
               msg.textContent = "Не удалось отвязать: " + e.message;
             }
           });
         };
         row.appendChild(del);
-
         list.appendChild(row);
       }
     }
+
+    function renderSelect() {
+      const sel = document.getElementById("accSelect");
+      sel.innerHTML = "";
+      for (const a of state.accounts) {
+        const o = el("option", "", a.persona_name || a.steam_id);
+        o.value = a.steam_id;
+        sel.appendChild(o);
+      }
+      sel.value = state.current || "";
+      // Если аккаунт один, выбор не нужен
+      sel.hidden = state.accounts.length < 2;
+    }
+
+    // ---------- Загрузка данных ----------
+    async function loadLibrary(refresh) {
+      const box = document.getElementById("tab-profile");
+      if (!state.current) {
+        state.lib = null;
+        renderProfile();
+        renderLibrary(true);
+        return;
+      }
+      box.innerHTML = "";
+      box.appendChild(el("p", "muted", "Загружаю данные из Steam..."));
+      try {
+        state.lib = await api("/api/library", { steam_id: state.current, refresh: !!refresh });
+        msg.textContent = "";
+      } catch (e) {
+        state.lib = null;
+        box.innerHTML = "";
+        box.appendChild(el("p", "", "Не удалось получить данные из Steam. Попробуй позже."));
+        return;
+      }
+      renderProfile();
+      renderLibrary(true);
+    }
+
+    async function applyAccounts(accounts) {
+      const before = state.current;
+      state.accounts = accounts;
+
+      let saved = null;
+      try { saved = localStorage.getItem("steam_id"); } catch (e) {}
+
+      if (!state.accounts.some((a) => a.steam_id === state.current)) {
+        state.current = null;
+      }
+      if (!state.current && saved && state.accounts.some((a) => a.steam_id === saved)) {
+        state.current = saved;
+      }
+      if (!state.current && state.accounts.length) {
+        state.current = state.accounts[0].steam_id;
+      }
+
+      renderAccounts();
+      renderSelect();
+
+      if (state.current !== before || !state.lib) {
+        await loadLibrary(false);
+      }
+    }
+
+    document.getElementById("accSelect").onchange = async (e) => {
+      state.current = e.target.value;
+      try { localStorage.setItem("steam_id", state.current); } catch (err) {}
+      await loadLibrary(false);
+    };
 
     async function load() {
       try {
         const data = await api("/api/me");
         hello.textContent = "Привет, " + data.user.first_name + "!";
-        renderAccounts(data.steam_accounts);
+        await applyAccounts(data.steam_accounts);
       } catch (e) {
         hello.textContent = "Не удалось войти";
         msg.textContent = String(e.message);
@@ -142,15 +414,33 @@
       }
     };
 
-    document.getElementById("refreshBtn").onclick = load;
+    // «Обновить» перезагружает и список аккаунтов, и данные Steam без кэша
+    document.getElementById("refreshBtn").onclick = async () => {
+      msg.textContent = "";
+      try {
+        const data = await api("/api/me");
+        state.accounts = data.steam_accounts;
+        if (!state.accounts.some((a) => a.steam_id === state.current)) {
+          state.current = state.accounts.length ? state.accounts[0].steam_id : null;
+        }
+        renderAccounts();
+        renderSelect();
+        await loadLibrary(true);
+      } catch (e) {
+        msg.textContent = "Ошибка: " + e.message;
+      }
+    };
+
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) load();
+      if (!document.hidden && tg.initData) {
+        api("/api/me").then((d) => applyAccounts(d.steam_accounts)).catch(() => {});
+      }
     });
 
     if (!tg.initData) {
       hello.textContent = "Открой приложение через Telegram";
     } else {
-      document.getElementById("actions").hidden = false;
+      document.getElementById("main").hidden = false;
       load();
     }
   </script>
