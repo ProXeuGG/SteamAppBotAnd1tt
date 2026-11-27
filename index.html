@@ -29,8 +29,8 @@
     .tabs { display: flex; gap: 6px; margin: 10px 0 14px; }
     .tab {
       flex: 1;
-      padding: 10px 4px;
-      font-size: 14px;
+      padding: 10px 2px;
+      font-size: 13px;
       background: var(--tg-theme-secondary-bg-color, #f0f0f0);
       color: var(--tg-theme-text-color, #000);
     }
@@ -66,6 +66,12 @@
     .game { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
     .game img { width: 92px; height: 43px; border-radius: 6px; object-fit: cover; background: rgba(128,128,128,0.2); }
     .game .hrs { font-size: 13px; opacity: 0.7; white-space: nowrap; }
+    .badge { font-size: 13px; white-space: nowrap; }
+    .detail { padding: 0 0 8px 8px; }
+    .frow { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+    .frow img { width: 36px; height: 36px; border-radius: 6px; }
+    .frow .grow { flex: 1; min-width: 0; }
+    .ingame { color: #2e9d4f; }
     .bar { height: 4px; border-radius: 2px; background: rgba(128,128,128,0.25); margin-top: 4px; }
     .bar div { height: 100%; border-radius: 2px; background: var(--tg-theme-button-color, #2481cc); }
     #actions { display: flex; gap: 8px; margin-top: 12px; }
@@ -81,6 +87,7 @@
     <div class="tabs">
       <button class="tab active" data-tab="profile">Профиль</button>
       <button class="tab" data-tab="library">Библиотека</button>
+      <button class="tab" data-tab="friends">Друзья</button>
       <button class="tab" data-tab="accounts">Аккаунты</button>
     </div>
 
@@ -93,8 +100,15 @@
         <option value="name">По алфавиту</option>
         <option value="never">Только не запускавшиеся</option>
       </select>
+      <div class="muted" style="margin-bottom:6px">Нажми на игру, чтобы увидеть, у кого из друзей она есть.</div>
       <div id="libList"></div>
       <button id="moreBtn" hidden>Показать ещё</button>
+    </div>
+
+    <div id="tab-friends" hidden>
+      <div id="friendsStatus" class="card"></div>
+      <div id="friendsList"></div>
+      <button id="friendsRefresh">Обновить друзей</button>
     </div>
 
     <div id="tab-accounts" hidden>
@@ -115,7 +129,21 @@
     tg.ready();
     tg.expand();
 
-    const state = { accounts: [], current: null, lib: null, shown: 50 };
+    const state = {
+      accounts: [],
+      current: null,
+      lib: null,
+      shown: 50,
+      // друзья
+      friends: null,
+      friendsInfo: null,
+      poolReady: false,
+      poolKey: null,
+      scanning: false,
+      scanInfo: null,
+      scanError: false,
+      counts: {},
+    };
     const PAGE_SIZE = 50;
 
     const hello = document.getElementById("hello");
@@ -153,8 +181,9 @@
     }
 
     // ---------- Вкладки ----------
+    const TABS = ["profile", "library", "friends", "accounts"];
     function showTab(name) {
-      for (const t of ["profile", "library", "accounts"]) {
+      for (const t of TABS) {
         document.getElementById("tab-" + t).hidden = t !== name;
       }
       document.querySelectorAll(".tab").forEach((b) =>
@@ -234,6 +263,7 @@
         r.appendChild(gameImg(g[0]));
         const mid = el("div", "name", g[1]);
         mid.style.flex = "1";
+        mid.style.minWidth = "0";
         r.appendChild(mid);
         r.appendChild(el("div", "hrs", hours(g[2]) + " ч"));
         box.appendChild(r);
@@ -241,6 +271,89 @@
     }
 
     // ---------- Библиотека ----------
+    function libRow(g) {
+      const wrap = el("div");
+      const r = el("div", "game");
+      r.style.cursor = "pointer";
+      r.appendChild(gameImg(g[0]));
+
+      const mid = el("div", "name", g[1]);
+      mid.style.flex = "1";
+      mid.style.minWidth = "0";
+      r.appendChild(mid);
+
+      const badge = el("span", "badge");
+      badge.dataset.appid = g[0];
+      r.appendChild(badge);
+
+      r.appendChild(el("div", "hrs", g[2] ? hours(g[2]) + " ч" : "не играл"));
+
+      const detail = el("div", "detail");
+      detail.hidden = true;
+      r.onclick = () => toggleOwners(g[0], detail);
+
+      wrap.appendChild(r);
+      wrap.appendChild(detail);
+      return wrap;
+    }
+
+    async function toggleOwners(appid, box) {
+      if (!box.hidden) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = "";
+
+      if (!state.poolReady) {
+        box.appendChild(el("p", "muted", state.accounts.length
+          ? "Друзья ещё загружаются, попробуй через пару секунд."
+          : "Нет привязанных аккаунтов."));
+        return;
+      }
+      box.appendChild(el("p", "muted", "Ищу у друзей..."));
+      try {
+        const d = await api("/api/friends/owners", { appid });
+        box.innerHTML = "";
+        if (!d.owners.length) {
+          box.appendChild(el("p", "muted", "Ни у кого из друзей этой игры нет (среди тех, у кого игры открыты)."));
+          return;
+        }
+        for (const o of d.owners) {
+          const row = el("div", "frow");
+          const img = el("img");
+          img.src = o.avatar || "";
+          row.appendChild(img);
+          row.appendChild(el("div", "grow name", o.name));
+          row.appendChild(el("div", "hrs", o.minutes ? hours(o.minutes) + " ч" : "не играл"));
+          box.appendChild(row);
+        }
+      } catch (e) {
+        box.innerHTML = "";
+        box.appendChild(el("p", "muted", "Не удалось получить список."));
+      }
+    }
+
+    function applyBadges() {
+      document.querySelectorAll(".badge").forEach((b) => {
+        const n = state.counts[b.dataset.appid];
+        b.textContent = n ? "👥 " + n : "";
+      });
+    }
+
+    async function fillBadges() {
+      if (!state.poolReady) return;
+      const need = [...document.querySelectorAll(".badge")]
+        .map((b) => Number(b.dataset.appid))
+        .filter((id) => state.counts[id] === undefined);
+      for (let i = 0; i < need.length; i += 50) {
+        try {
+          const d = await api("/api/friends/counts", { appids: need.slice(i, i + 50) });
+          Object.assign(state.counts, d.counts);
+        } catch (e) {
+          return;
+        }
+      }
+      applyBadges();
+    }
+
     function renderLibrary(reset) {
       if (reset) state.shown = PAGE_SIZE;
       const list = document.getElementById("libList");
@@ -267,23 +380,160 @@
       list.appendChild(el("div", "muted", "Найдено: " + games.length));
 
       for (const g of games.slice(0, state.shown)) {
-        const r = el("div", "game");
-        r.appendChild(gameImg(g[0]));
-        const mid = el("div", "name", g[1]);
-        mid.style.flex = "1";
-        r.appendChild(mid);
-        r.appendChild(el("div", "hrs", g[2] ? hours(g[2]) + " ч" : "не играл"));
-        list.appendChild(r);
+        list.appendChild(libRow(g));
       }
 
       if (games.length > state.shown) more.hidden = false;
+
+      applyBadges();
+      fillBadges();
     }
 
-    document.getElementById("search").oninput = () => renderLibrary(true);
+    let searchTimer;
+    document.getElementById("search").oninput = () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => renderLibrary(true), 250);
+    };
     document.getElementById("sort").onchange = () => renderLibrary(true);
     document.getElementById("moreBtn").onclick = () => {
       state.shown += PAGE_SIZE;
       renderLibrary(false);
+    };
+
+    // ---------- Друзья ----------
+    function renderFriendsStatus() {
+      const box = document.getElementById("friendsStatus");
+      box.innerHTML = "";
+
+      if (!state.accounts.length) {
+        box.appendChild(el("div", "", "Сначала привяжи аккаунт Steam."));
+        return;
+      }
+      if (!state.poolReady) {
+        box.appendChild(el("div", "muted", state.scanError ? "Не удалось загрузить друзей." : "Загружаю друзей..."));
+        return;
+      }
+
+      const total = state.friends ? state.friends.length : 0;
+      box.appendChild(el("div", "", "Друзей: " + total));
+
+      const s = state.scanInfo;
+      if (state.scanning) {
+        const done = s ? s.total - s.remaining : 0;
+        box.appendChild(el("div", "muted", "Проверяю игры друзей: " + done + " из " + total));
+        const bar = el("div", "bar");
+        const fill = el("div");
+        fill.style.width = (total ? Math.round((done / total) * 100) : 0) + "%";
+        bar.appendChild(fill);
+        box.appendChild(bar);
+      } else if (state.scanError) {
+        box.appendChild(el("div", "muted", "Проверка прервалась. Нажми «Обновить друзей»."));
+      } else if (s) {
+        let t = "Игры видны у " + s.open + " из " + s.total + ". Закрыты у " + s.closed + ".";
+        if (s.failed) t += " Не удалось проверить: " + s.failed + ".";
+        box.appendChild(el("div", "muted", t));
+      }
+    }
+
+    function renderFriends() {
+      renderFriendsStatus();
+      const box = document.getElementById("friendsList");
+      box.innerHTML = "";
+      if (!state.poolReady) return;
+
+      const info = state.friendsInfo || {};
+      if (info.closed_accounts && info.closed_accounts.length) {
+        box.appendChild(el("p", "", "Список друзей закрыт у аккаунтов: " + info.closed_accounts.join(", ") +
+          ". Открой его: Steam → Профиль → Редактировать профиль → Приватность → Список друзей = «Открытый»."));
+      }
+      if (info.failed_accounts && info.failed_accounts.length) {
+        box.appendChild(el("p", "muted", "Не удалось загрузить друзей у: " + info.failed_accounts.join(", ") + "."));
+      }
+      if (!state.friends || !state.friends.length) {
+        box.appendChild(el("p", "muted", "Друзей не найдено."));
+        return;
+      }
+
+      for (const f of state.friends) {
+        const row = el("div", "card row");
+        const img = el("img");
+        img.src = f[2] || "";
+        img.style.width = "40px";
+        img.style.height = "40px";
+        img.style.borderRadius = "8px";
+        row.appendChild(img);
+
+        const mid = el("div", "grow");
+        mid.appendChild(el("div", "name", f[1] || f[0]));
+        let status = "не в сети";
+        let cls = "muted";
+        if (f[4]) { status = "в игре: " + f[4]; cls = "muted ingame"; }
+        else if (f[3] > 0) { status = "онлайн"; }
+        mid.appendChild(el("div", cls, status));
+        row.appendChild(mid);
+        box.appendChild(row);
+      }
+    }
+
+    async function scan(refresh) {
+      if (state.scanning) return;
+      state.scanning = true;
+      state.scanError = false;
+      renderFriendsStatus();
+      try {
+        let guard = 0;
+        while (guard++ < 80) {
+          const d = await api("/api/friends/scan", { refresh: !!refresh });
+          state.scanInfo = d;
+          renderFriendsStatus();
+          if (d.remaining <= 0) break;
+        }
+      } catch (e) {
+        state.scanError = true;
+      }
+      state.scanning = false;
+      renderFriendsStatus();
+      // данные обновились, пересчитываем значки в библиотеке
+      state.counts = {};
+      renderLibrary(false);
+    }
+
+    async function startFriends(refresh) {
+      state.counts = {};
+      state.scanInfo = null;
+      state.scanError = false;
+
+      if (!state.accounts.length) {
+        state.friends = null;
+        state.poolReady = false;
+        renderFriends();
+        return;
+      }
+
+      state.poolReady = false;
+      renderFriends();
+      try {
+        const d = await api("/api/friends", { refresh: !!refresh });
+        state.friends = d.friends;
+        state.friendsInfo = d;
+        state.poolReady = true;
+      } catch (e) {
+        state.friends = null;
+        state.scanError = true;
+        renderFriends();
+        return;
+      }
+      renderFriends();
+      await scan(refresh);
+    }
+
+    document.getElementById("friendsRefresh").onclick = () => {
+      if (state.scanning) {
+        msg.textContent = "Проверка уже идёт, подожди.";
+        return;
+      }
+      msg.textContent = "";
+      startFriends(true);
     };
 
     // ---------- Аккаунты ----------
@@ -331,7 +581,6 @@
         sel.appendChild(o);
       }
       sel.value = state.current || "";
-      // Если аккаунт один, выбор не нужен
       sel.hidden = state.accounts.length < 2;
     }
 
@@ -379,6 +628,13 @@
       renderAccounts();
       renderSelect();
 
+      // Друзья общие для всех аккаунтов: перезагружаем, только если набор аккаунтов изменился
+      const key = state.accounts.map((a) => a.steam_id).join(",");
+      if (key !== state.poolKey) {
+        state.poolKey = key;
+        startFriends(false); // без await, работает в фоне
+      }
+
       if (state.current !== before || !state.lib) {
         await loadLibrary(false);
       }
@@ -414,7 +670,6 @@
       }
     };
 
-    // «Обновить» перезагружает и список аккаунтов, и данные Steam без кэша
     document.getElementById("refreshBtn").onclick = async () => {
       msg.textContent = "";
       try {
