@@ -2,104 +2,629 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Steam Бот</title>
+  <script>
+    // Тема применяется до отрисовки, чтобы не мигал фон
+    try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem("theme")) || "aurora"; }
+    catch (e) { document.documentElement.dataset.theme = "aurora"; }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Exo+2:wght@500;700&family=Manrope:wght@500;800&family=Nunito:wght@500;800&family=Onest:wght@500;800&family=Playfair+Display:wght@700;800&family=Rubik:wght@400;500;700&family=Russo+One&family=Unbounded:wght@600&display=swap" rel="stylesheet">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: sans-serif;
-      margin: 0;
-      padding: 16px;
-      background: var(--tg-theme-bg-color, #fff);
-      color: var(--tg-theme-text-color, #000);
-    }
-    h2, h3 { margin: 0 0 12px; }
-    .muted { opacity: 0.6; font-size: 13px; }
-    select, input[type=text] {
-      width: 100%;
-      padding: 10px;
-      font-size: 16px;
-      border-radius: 10px;
-      border: 1px solid rgba(128,128,128,0.3);
-      background: var(--tg-theme-secondary-bg-color, #f0f0f0);
-      color: var(--tg-theme-text-color, #000);
-      margin-bottom: 10px;
-    }
-    .tabs { display: flex; gap: 4px; margin: 10px 0 14px; overflow-x: auto; }
-    .tab {
-      flex: 1 0 auto;
-      padding: 10px 8px;
-      font-size: 13px;
-      white-space: nowrap;
-      background: var(--tg-theme-secondary-bg-color, #f0f0f0);
-      color: var(--tg-theme-text-color, #000);
-    }
-    .tab.active {
-      background: var(--tg-theme-button-color, #2481cc);
-      color: var(--tg-theme-button-text-color, #fff);
-    }
-    button {
-      border: none;
-      border-radius: 10px;
-      padding: 12px 16px;
-      font-size: 16px;
-      cursor: pointer;
-      background: var(--tg-theme-button-color, #2481cc);
-      color: var(--tg-theme-button-text-color, #fff);
-    }
-    button:disabled { opacity: 0.6; }
-    button.small { padding: 6px 10px; font-size: 13px; background: #c0392b; color: #fff; }
-    .card {
-      padding: 12px;
-      margin-bottom: 8px;
-      border-radius: 12px;
-      background: var(--tg-theme-secondary-bg-color, #f0f0f0);
-    }
-    .row { display: flex; align-items: center; gap: 12px; }
-    .row .grow { flex: 1; min-width: 0; }
-    .avatar { width: 64px; height: 64px; border-radius: 12px; }
-    .acc img { width: 48px; height: 48px; border-radius: 8px; }
-    .name { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .stat { padding: 12px; border-radius: 12px; background: var(--tg-theme-secondary-bg-color, #f0f0f0); }
-    .stat .v { font-size: 22px; font-weight: bold; }
-    .stat .l { font-size: 12px; opacity: 0.6; }
-    .game { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
-    .game img { width: 92px; height: 43px; border-radius: 6px; object-fit: cover; background: rgba(128,128,128,0.2); }
-    .game .hrs { font-size: 13px; opacity: 0.7; white-space: nowrap; }
-    .badge { font-size: 13px; white-space: nowrap; }
-    .detail { padding: 0 0 8px 8px; }
-    .frow { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
-    .frow img { width: 36px; height: 36px; border-radius: 6px; }
-    .frow .grow { flex: 1; min-width: 0; }
-    .ingame { color: #2e9d4f; }
-    .bar { height: 4px; border-radius: 2px; background: rgba(128,128,128,0.25); margin-top: 4px; }
-    .bar div { height: 100%; border-radius: 2px; background: var(--tg-theme-button-color, #2481cc); }
-    #actions { display: flex; gap: 8px; margin-top: 12px; }
-    #msg { margin-top: 12px; opacity: 0.8; }
+/* =====================================================================
+   ОФОРМЛЕНИЕ. Всё управляется переменными в блоках [data-theme="..."].
+   Чтобы поправить цвет или шрифт темы, меняй значения в её блоке.
+   ===================================================================== */
+
+:root { color-scheme: dark; }
+
+/* ---------- Тема «Аврора» (по умолчанию) ---------- */
+:root, [data-theme="aurora"] {
+  --bg: #061326;
+  --bg-grad: radial-gradient(120% 70% at 50% -10%, #11305a 0%, #081a33 50%, #050f1f 100%);
+  --text: #e8f3ff;
+  --muted: #8da8c9;
+  --card: rgba(14, 34, 62, .56);
+  --card-2: rgba(255, 255, 255, .055);
+  --card-strong: rgba(10, 26, 50, .95);
+  --line: rgba(140, 200, 255, .2);
+  --input: rgba(5, 16, 34, .6);
+  --accent: #36f0c8;
+  --accent2: #7a6bff;
+  --btn-bg: linear-gradient(135deg, #2fe9c4 0%, #52a6ff 58%, #7a6bff 100%);
+  --btn-text: #031422;
+  --good: #3ee58f;
+  --bad: #ff5f7f;
+  --glow: 0 0 24px rgba(54, 240, 200, .32);
+  --shadow: 0 14px 34px rgba(0, 0, 0, .4);
+  --nav: rgba(8, 22, 44, .8);
+  --blur: blur(18px) saturate(1.35);
+  --radius: 22px;
+  --radius-sm: 15px;
+  --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Unbounded", "Onest", system-ui, sans-serif;
+  --head-size: 17px;
+  --c1: #14e8b0; --c2: #7c4dff; --c3: #1aa0ff; --blob-op: .42;
+  --snow-rgb: 255, 255, 255;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238da8c9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Тема «Неон» ---------- */
+[data-theme="neon"] {
+  --bg: #08060f;
+  --bg-grad: radial-gradient(100% 60% at 50% 0%, #260a4d 0%, #0d0719 55%, #07050e 100%);
+  --text: #f6ecff;
+  --muted: #a08cc8;
+  --card: rgba(24, 10, 46, .72);
+  --card-2: rgba(255, 43, 214, .07);
+  --card-strong: rgba(20, 8, 40, .96);
+  --line: rgba(255, 43, 214, .3);
+  --input: rgba(10, 4, 24, .7);
+  --accent: #22e4ff;
+  --accent2: #ff2bd6;
+  --btn-bg: linear-gradient(135deg, #ff2bd6 0%, #8a3cff 55%, #22e4ff 120%);
+  --btn-text: #ffffff;
+  --good: #3dffa0;
+  --bad: #ff3d6e;
+  --glow: 0 0 22px rgba(255, 43, 214, .55);
+  --shadow: 0 12px 30px rgba(0, 0, 0, .5);
+  --nav: rgba(16, 6, 34, .86);
+  --blur: blur(10px);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --font: "Exo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Russo One", "Exo 2", system-ui, sans-serif;
+  --head-size: 20px;
+  --c1: #ff2bd6; --c2: #22e4ff; --c3: #6c2bff; --blob-op: .3;
+  --snow-rgb: 235, 220, 255;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2322e4ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Тема «Стим» ---------- */
+[data-theme="steel"] {
+  --bg: #171a21;
+  --bg-grad: linear-gradient(180deg, #1f3347 0%, #1b2838 38%, #151b25 100%);
+  --text: #dbe6f0;
+  --muted: #8b9aa8;
+  --card: rgba(22, 32, 45, .94);
+  --card-2: rgba(102, 192, 244, .07);
+  --card-strong: #16202d;
+  --line: #2f4a60;
+  --input: #101822;
+  --accent: #66c0f4;
+  --accent2: #a4d007;
+  --btn-bg: linear-gradient(90deg, #06bfff 0%, #2d73ff 100%);
+  --btn-text: #ffffff;
+  --good: #a4d007;
+  --bad: #e5564e;
+  --glow: 0 2px 10px rgba(6, 191, 255, .3);
+  --shadow: 0 4px 14px rgba(0, 0, 0, .4);
+  --nav: rgba(17, 25, 36, .96);
+  --blur: none;
+  --radius: 4px;
+  --radius-sm: 3px;
+  --font: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Rubik", system-ui, sans-serif;
+  --head-size: 20px;
+  --c1: #1a9fff; --c2: #2a475e; --c3: #66c0f4; --blob-op: .16;
+  --snow-rgb: 220, 235, 250;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2366c0f4' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Тема «Закат» ---------- */
+[data-theme="sunset"] {
+  --bg: #1d0b35;
+  --bg-grad: linear-gradient(180deg, #1d0b35 0%, #3a0f55 52%, #7a1d5e 100%);
+  --text: #fff0f5;
+  --muted: #d1a6c7;
+  --card: rgba(54, 16, 70, .62);
+  --card-2: rgba(255, 190, 120, .09);
+  --card-strong: rgba(40, 12, 58, .96);
+  --line: rgba(255, 160, 150, .3);
+  --input: rgba(24, 6, 40, .62);
+  --accent: #ffb347;
+  --accent2: #ff4f81;
+  --btn-bg: linear-gradient(135deg, #ffa93c 0%, #ff4f81 55%, #b44cff 100%);
+  --btn-text: #ffffff;
+  --good: #82ffb4;
+  --bad: #ff6e6e;
+  --glow: 0 6px 22px rgba(255, 79, 129, .45);
+  --shadow: 0 14px 34px rgba(20, 0, 30, .45);
+  --nav: rgba(38, 10, 54, .86);
+  --blur: blur(14px) saturate(1.25);
+  --radius: 26px;
+  --radius-sm: 18px;
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Comfortaa", "Nunito", system-ui, sans-serif;
+  --head-size: 20px;
+  --c1: #ff4f81; --c2: #ffb347; --c3: #9b4dff; --blob-op: .3;
+  --snow-rgb: 255, 235, 240;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffb347' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Тема «Иней» (светлая) ---------- */
+[data-theme="frost"] {
+  color-scheme: light;
+  --bg: #eaf1fb;
+  --bg-grad: linear-gradient(180deg, #f6faff 0%, #e8f0fb 60%, #dfe9f8 100%);
+  --text: #14213d;
+  --muted: #5b6a8c;
+  --card: rgba(255, 255, 255, .7);
+  --card-2: rgba(74, 108, 255, .07);
+  --card-strong: rgba(255, 255, 255, .97);
+  --line: rgba(70, 100, 180, .2);
+  --input: rgba(255, 255, 255, .85);
+  --accent: #3f62ff;
+  --accent2: #19b6ff;
+  --btn-bg: linear-gradient(135deg, #5b7cff 0%, #22b8ff 100%);
+  --btn-text: #ffffff;
+  --good: #0f9d58;
+  --bad: #e0415a;
+  --glow: 0 8px 20px rgba(63, 98, 255, .3);
+  --shadow: 0 10px 28px rgba(40, 70, 140, .14);
+  --nav: rgba(255, 255, 255, .86);
+  --blur: blur(16px) saturate(1.4);
+  --radius: 20px;
+  --radius-sm: 14px;
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Manrope", system-ui, sans-serif;
+  --head-size: 21px;
+  --c1: #8fb0ff; --c2: #a8ecff; --c3: #cdb9ff; --blob-op: .65;
+  --snow-rgb: 95, 125, 220;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235b6a8c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Тема «Новый год» ---------- */
+[data-theme="newyear"] {
+  --bg: #071522;
+  --bg-grad: radial-gradient(110% 70% at 50% -5%, #123a3a 0%, #0a2030 48%, #061320 100%);
+  --text: #fff5e6;
+  --muted: #b3c2cc;
+  --card: rgba(12, 36, 48, .74);
+  --card-2: rgba(244, 201, 93, .08);
+  --card-strong: rgba(9, 28, 40, .96);
+  --line: rgba(244, 201, 93, .32);
+  --input: rgba(5, 18, 28, .66);
+  --accent: #f4c95d;
+  --accent2: #e63946;
+  --btn-bg: linear-gradient(135deg, #f0525f 0%, #c1121f 100%);
+  --btn-text: #ffffff;
+  --good: #46dc8a;
+  --bad: #ff7a6b;
+  --glow: 0 6px 20px rgba(230, 57, 70, .45);
+  --shadow: 0 12px 30px rgba(0, 0, 0, .42);
+  --nav: rgba(7, 24, 34, .88);
+  --blur: blur(12px) saturate(1.2);
+  --radius: 20px;
+  --radius-sm: 14px;
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Playfair Display", Georgia, serif;
+  --head-size: 23px;
+  --c1: #2a9d5c; --c2: #e63946; --c3: #f4c95d; --blob-op: .26;
+  --snow-rgb: 255, 255, 255;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f4c95d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* =====================================================================
+   ОСНОВА
+   ===================================================================== */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text);
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px calc(108px + env(safe-area-inset-bottom, 0px));
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+h2, h3 { font-family: var(--font-head); margin: 0 0 12px; font-weight: 700; letter-spacing: .1px; }
+h3 { font-size: 16px; }
+
+/* ---------- Фон ---------- */
+#bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg-grad); pointer-events: none; }
+#bg i {
+  position: absolute;
+  width: 74vmax; height: 74vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--c) 0%, transparent 62%);
+  opacity: var(--blob-op);
+  will-change: transform;
+}
+#bg i:nth-child(1) { --c: var(--c1); left: -28vmax; top: -24vmax; animation: drift1 24s ease-in-out infinite alternate; }
+#bg i:nth-child(2) { --c: var(--c2); right: -34vmax; top: 6vh; animation: drift2 30s ease-in-out infinite alternate; }
+#bg i:nth-child(3) { --c: var(--c3); left: 0; bottom: -40vmax; animation: drift3 27s ease-in-out infinite alternate; }
+@keyframes drift1 { to { transform: translate3d(34vmax, 20vmax, 0) scale(1.15); } }
+@keyframes drift2 { to { transform: translate3d(-30vmax, 24vmax, 0) scale(.9); } }
+@keyframes drift3 { to { transform: translate3d(26vmax, -20vmax, 0) scale(1.12); } }
+
+/* Неон: сетка-пол и сканлайны */
+[data-theme="neon"] #bg::before {
+  content: ""; position: absolute; left: -60%; right: -60%; bottom: -4%; height: 62%;
+  background:
+    linear-gradient(180deg, transparent, rgba(255, 43, 214, .22)),
+    repeating-linear-gradient(90deg, rgba(34, 228, 255, .8) 0 1.5px, transparent 1.5px 52px),
+    repeating-linear-gradient(0deg, rgba(34, 228, 255, .8) 0 1.5px, transparent 1.5px 52px);
+  transform: perspective(340px) rotateX(64deg);
+  transform-origin: 50% 100%;
+  animation: gridRun 2.4s linear infinite;
+  -webkit-mask-image: linear-gradient(transparent 0%, #000 70%);
+  mask-image: linear-gradient(transparent 0%, #000 70%);
+}
+@keyframes gridRun { to { background-position: 0 0, 0 0, 0 52px; } }
+[data-theme="neon"] #bg::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 3px);
+}
+
+/* Стим: скользящий блик */
+[data-theme="steel"] #bg::before {
+  content: ""; position: absolute; inset: -20%;
+  background: linear-gradient(115deg, transparent 36%, rgba(102, 192, 244, .11) 50%, transparent 64%);
+  background-size: 300% 100%;
+  animation: sweep 11s ease-in-out infinite;
+}
+@keyframes sweep { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+/* Закат: полосатое солнце */
+[data-theme="sunset"] #bg::before {
+  content: ""; position: absolute; left: 50%; bottom: -20vmax;
+  width: 66vmax; height: 66vmax; margin-left: -33vmax;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe27a 0%, #ff8a4c 42%, #ff3f81 100%);
+  opacity: .36;
+  -webkit-mask-image: linear-gradient(180deg, #000 0 46%, transparent 46% 49%, #000 49% 56%, transparent 56% 60%, #000 60% 66%, transparent 66% 71%, #000 71% 77%, transparent 77% 83%, #000 83%);
+  mask-image: linear-gradient(180deg, #000 0 46%, transparent 46% 49%, #000 49% 56%, transparent 56% 60%, #000 60% 66%, transparent 66% 71%, #000 71% 77%, transparent 77% 83%, #000 83%);
+  animation: sunBreath 7s ease-in-out infinite alternate;
+}
+@keyframes sunBreath { to { transform: translateY(-3vmax) scale(1.06); opacity: .46; } }
+[data-theme="sunset"] #bg::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34vh;
+  background: linear-gradient(180deg, transparent, rgba(255, 79, 129, .22));
+}
+
+/* Иней: переливающийся блик по стеклу */
+[data-theme="frost"] #bg::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(60% 40% at 78% 12%, rgba(255, 255, 255, .9), transparent 70%);
+  animation: frostGlow 9s ease-in-out infinite alternate;
+}
+@keyframes frostGlow { to { transform: translate3d(-22vw, 18vh, 0); opacity: .6; } }
+
+/* Новый год: мерцающие звёзды */
+[data-theme="newyear"] #bg::before,
+[data-theme="newyear"] #bg::after {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 92px 84px, #ffe9a8, transparent),
+    radial-gradient(2px 2px at 164px 42px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 72px 146px, #fff, transparent),
+    radial-gradient(2px 2px at 134px 124px, #f4c95d, transparent);
+  background-size: 200px 200px;
+  animation: stars 4.2s ease-in-out infinite;
+}
+[data-theme="newyear"] #bg::after {
+  background-size: 270px 270px; background-position: 90px 50px;
+  animation-duration: 6s; animation-delay: -2s;
+}
+@keyframes stars { 0%, 100% { opacity: .95; } 50% { opacity: .25; } }
+
+/* =====================================================================
+   ШАПКА
+   ===================================================================== */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; transition: margin-top .4s ease; }
+body.has-garland .top { margin-top: 40px; }
+#hello {
+  font-size: var(--head-size);
+  line-height: 1.15;
+  margin: 0;
+  min-width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+[data-theme="neon"] #hello { background-size: 200% 100%; animation: shine 6s linear infinite; text-shadow: none; filter: drop-shadow(0 0 10px rgba(255, 43, 214, .45)); }
+@keyframes shine { to { background-position: 200% 0; } }
+.top-actions { display: flex; gap: 8px; flex: none; }
+.icon-btn {
+  width: 42px; height: 42px; padding: 0; display: grid; place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+}
+.icon-btn svg { width: 22px; height: 22px; }
+.icon-btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); box-shadow: var(--glow); }
+.icon-btn[aria-pressed="true"] svg { animation: turn 9s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+
+/* =====================================================================
+   ЭЛЕМЕНТЫ ФОРМ
+   ===================================================================== */
+select, input[type=text] {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit; font-size: 16px;
+  color: var(--text);
+  background-color: var(--input);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  margin-bottom: 10px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+select { appearance: none; -webkit-appearance: none; background-image: var(--chev); background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; }
+select:focus, input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+input::placeholder { color: var(--muted); }
+input[type=checkbox] { accent-color: var(--accent); }
+.sel-off { display: none !important; }
+
+button {
+  font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: .2px;
+  border: 0; border-radius: var(--radius-sm);
+  padding: 12px 18px; cursor: pointer;
+  color: var(--btn-text); background: var(--btn-bg);
+  box-shadow: var(--glow);
+  transition: transform .12s ease, filter .2s ease;
+}
+button:active { transform: scale(.96); filter: brightness(1.12); }
+button:disabled { opacity: .55; box-shadow: none; }
+button.small { padding: 7px 12px; font-size: 13px; background: var(--bad); color: #fff; box-shadow: none; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* =====================================================================
+   НАВИГАЦИЯ
+   ===================================================================== */
+.subnav {
+  display: flex; gap: 4px; padding: 4px; margin: 10px 0 14px;
+  overflow-x: auto; scrollbar-width: none;
+  border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+}
+.subnav::-webkit-scrollbar { display: none; }
+.seg {
+  flex: 1 0 auto; white-space: nowrap;
+  padding: 9px 10px; font-size: 13.5px; font-weight: 600;
+  border-radius: 999px;
+  background: transparent; color: var(--muted); box-shadow: none;
+  transition: color .2s, background .25s;
+}
+.seg.active { background: var(--btn-bg); color: var(--btn-text); box-shadow: var(--glow); }
+
+.bottom {
+  position: fixed; left: 12px; right: 12px; z-index: 60;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex; gap: 4px; padding: 6px;
+  border-radius: 26px;
+  background: var(--nav); border: 1px solid var(--line);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+}
+.nav-btn {
+  position: relative; flex: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 4px 9px;
+  border-radius: 20px;
+  background: transparent; color: var(--muted); box-shadow: none;
+  font-size: 12px; font-weight: 700;
+  transition: color .25s, background .25s;
+}
+.nav-btn svg { width: 24px; height: 24px; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.nav-btn.active { color: var(--accent); background: var(--card-2); }
+.nav-btn.active svg { transform: translateY(-2px) scale(1.12); filter: drop-shadow(0 0 7px var(--accent)); }
+.nav-btn.active::after {
+  content: ""; position: absolute; bottom: 3px; left: 50%; width: 20px; height: 3px; margin-left: -10px;
+  border-radius: 2px; background: var(--btn-bg); box-shadow: var(--glow);
+}
+
+.panel:not([hidden]) { animation: panelIn .28s ease both; }
+@keyframes panelIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* =====================================================================
+   КАРТОЧКИ И СПИСКИ
+   ===================================================================== */
+.card {
+  position: relative;
+  padding: 14px;
+  margin-bottom: 10px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+}
+.card.row { padding: 12px; border-radius: calc(var(--radius) - 6px); }
+.panel > .card.row:first-child { border-radius: calc(var(--radius) + 4px); padding: 14px; }
+.row { display: flex; align-items: center; gap: 12px; }
+.row .grow, .grow { flex: 1; min-width: 0; }
+.muted { color: var(--muted); font-size: 13px; }
+.name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 0 0 2px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent); }
+.acc img { width: 48px; height: 48px; border-radius: 12px; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.stat {
+  padding: 14px 14px 12px;
+  border-radius: calc(var(--radius) - 4px) calc(var(--radius) - 4px) calc(var(--radius) - 4px) 6px;
+  background: var(--card); border: 1px solid var(--line);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+}
+.stat .v {
+  font-family: var(--font-head); font-size: 24px; font-weight: 700; line-height: 1.1;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.stat .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.game {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; margin-bottom: 6px;
+  border-radius: calc(var(--radius) - 8px);
+  background: var(--card-2);
+  border: 1px solid transparent;
+  transition: transform .15s ease, border-color .2s ease;
+}
+.game:active { transform: scale(.985); border-color: var(--line); }
+.game img { width: 92px; height: 43px; border-radius: 8px; object-fit: cover; background: rgba(128, 128, 128, .2); flex: none; }
+.game .hrs, .hrs { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.badge { font-size: 12px; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: var(--card-2); }
+.badge:empty { display: none; }
+.detail { padding: 0 0 8px 8px; }
+.frow { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.frow img { width: 36px; height: 36px; border-radius: 10px; }
+.ingame { color: var(--good) !important; }
+
+.bar { height: 6px; border-radius: 3px; background: var(--card-2); margin-top: 6px; overflow: hidden; }
+.bar div { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .4s ease; }
+
+#actions { display: flex; gap: 8px; margin-top: 12px; }
+
+/* Уведомления */
+#msg {
+  position: fixed; left: 16px; right: 16px; z-index: 70; margin: 0;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 16px; text-align: center; font-size: 14px;
+  border-radius: 18px;
+  background: var(--card-strong); border: 1px solid var(--line); box-shadow: var(--shadow);
+  animation: toastIn .3s ease both;
+}
+#msg:empty { display: none; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* =====================================================================
+   ОСОБЕННОСТИ ТЕМ
+   ===================================================================== */
+/* Неон: бегущая рамка у крупных карточек */
+@property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+[data-theme="neon"] .card:not(.row)::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
+  background: conic-gradient(from var(--ang), transparent 0 52%, #ff2bd6 72%, #22e4ff 90%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spin 5s linear infinite; pointer-events: none;
+}
+@keyframes spin { to { --ang: 360deg; } }
+[data-theme="neon"] h3 { text-shadow: 0 0 12px rgba(34, 228, 255, .55); }
+
+/* Стим: плоские угловатые панели с цветной кромкой */
+[data-theme="steel"] .card:not(.row) { border-left: 3px solid var(--accent); }
+[data-theme="steel"] .seg.active { background: linear-gradient(90deg, #06bfff, #2d73ff); }
+[data-theme="steel"] .nav-btn { border-radius: 4px; }
+[data-theme="steel"] .bottom { border-radius: 6px; }
+[data-theme="steel"] .subnav { border-radius: 4px; }
+[data-theme="steel"] .seg { border-radius: 3px; }
+[data-theme="steel"] #msg { border-radius: 4px; }
+[data-theme="steel"] .avatar { border-radius: 4px; }
+
+/* Иней: белая кромка стекла */
+[data-theme="frost"] .card { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .9); }
+[data-theme="frost"] .avatar { box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(63, 98, 255, .3); }
+
+/* Новый год: лента на карточках и конфетные полоски */
+[data-theme="newyear"] .card:not(.row)::after {
+  content: ""; position: absolute; left: 22px; right: 22px; top: -1px; height: 3px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #e63946 0 12px, #fff 12px 24px, #2a9d5c 24px 36px, #fff 36px 48px);
+  opacity: .8;
+}
+[data-theme="newyear"] .seg.active {
+  background: linear-gradient(45deg, #e63946 25%, #b3101d 25% 50%, #e63946 50% 75%, #b3101d 75%);
+  background-size: 28px 28px;
+  animation: candy 1.4s linear infinite;
+}
+@keyframes candy { to { background-position: 28px 0; } }
+[data-theme="newyear"] h3 { letter-spacing: .3px; }
+
+/* =====================================================================
+   ВЫБОР ТЕМЫ И ПЕРЕКЛЮЧАТЕЛИ
+   ===================================================================== */
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.theme-card {
+  padding: 8px; text-align: left; box-shadow: none;
+  background: var(--card-2); color: var(--text);
+  border: 2px solid transparent; border-radius: var(--radius-sm);
+}
+.theme-card.sel { border-color: var(--accent); box-shadow: var(--glow); }
+.tc-prev {
+  position: relative; height: 66px; overflow: hidden; border-radius: 10px;
+  background: linear-gradient(135deg, var(--p1), var(--p2));
+}
+.tc-prev i { position: absolute; border-radius: 50%; }
+.tc-prev i:nth-child(1) { width: 26px; height: 26px; left: 10px; top: 12px; background: var(--p3); box-shadow: 0 0 14px var(--p3); animation: bob 3s ease-in-out infinite alternate; }
+.tc-prev i:nth-child(2) { width: 14px; height: 14px; right: 14px; top: 10px; background: var(--p4); box-shadow: 0 0 10px var(--p4); animation: bob 2.2s .4s ease-in-out infinite alternate; }
+.tc-prev i:nth-child(3) { width: 46px; height: 6px; left: 10px; bottom: 10px; border-radius: 3px; background: rgba(255, 255, 255, .38); }
+@keyframes bob { to { transform: translateY(8px); } }
+.tc-name { font-weight: 800; margin-top: 8px; }
+.tc-hint { font-size: 12px; color: var(--muted); }
+
+.switch-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; position: relative; }
+.sw-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sw {
+  flex: none; width: 50px; height: 30px; border-radius: 15px; position: relative;
+  background: var(--card-2); border: 1px solid var(--line);
+  transition: background .25s;
+}
+.sw::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--text); opacity: .85;
+  transition: transform .3s cubic-bezier(.3, 1.5, .5, 1);
+}
+.sw-input:checked + .sw { background: var(--btn-bg); border-color: transparent; }
+.sw-input:checked + .sw::after { transform: translateX(20px); background: #fff; opacity: 1; }
+.sw-input:focus-visible + .sw { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* =====================================================================
+   СНЕГ И ГИРЛЯНДЫ
+   ===================================================================== */
+#snow { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+#garland { position: fixed; top: 0; left: 0; right: 0; height: 74px; z-index: 45; pointer-events: none; }
+#garland svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.wire { fill: none; stroke: #2f6f4e; stroke-width: 2; stroke-linecap: round; }
+.bulb { fill: currentColor; filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 9px currentColor); }
+.cap { fill: #3b3f45; }
+.b0 { animation: twinkle 1.7s ease-in-out infinite; }
+.b1 { animation: twinkle 2.3s ease-in-out .5s infinite; }
+.b2 { animation: twinkle 1.4s ease-in-out .9s infinite; }
+.b3 { animation: twinkle 2.8s ease-in-out .2s infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+/* Плавная смена темы */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
+}
+
   </style>
 </head>
 <body>
-  <h2 id="hello">Загрузка...</h2>
+  <div id="bg"><i></i><i></i><i></i></div>
+  <canvas id="snow" hidden></canvas>
+  <div id="garland" hidden></div>
+
+  <header class="top">
+    <h2 id="hello">Загрузка...</h2>
+    <div class="top-actions">
+      <button class="icon-btn" id="fxBtn" type="button" aria-label="Снег и гирлянды" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.3 7l15.4 10M19.7 7L4.3 17"/><path d="M9.5 4L12 6.5 14.5 4M9.5 20L12 17.5 14.5 20"/></svg></button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Тема оформления"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.4-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A3.6 3.6 0 0 0 21 11c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1" fill="currentColor"/></svg></button>
+    </div>
+  </header>
 
   <div id="main" hidden>
     <select id="accSelect"></select>
+    <nav class="subnav" id="subnav"></nav>
 
-    <div class="tabs">
-      <button class="tab active" data-tab="profile">Профиль</button>
-      <button class="tab" data-tab="library">Библиотека</button>
-      <button class="tab" data-tab="friends">Друзья</button>
-      <button class="tab" data-tab="deals">Скидки</button>
-      <button class="tab" data-tab="inventory">Инвентарь</button>
-      <button class="tab" data-tab="watch">Слежка</button>
-      <button class="tab" data-tab="faceit">Faceit</button>
-      <button class="tab" data-tab="accounts">Аккаунты</button>
-    </div>
+    <div class="panel" id="tab-profile"></div>
 
-    <div id="tab-profile"></div>
-
-    <div id="tab-library" hidden>
+    <div class="panel" id="tab-library" hidden>
       <input type="text" id="search" placeholder="Поиск по названию">
       <select id="sort">
         <option value="hours">Сначала больше всего часов</option>
@@ -111,19 +636,19 @@
       <button id="moreBtn" hidden>Показать ещё</button>
     </div>
 
-    <div id="tab-friends" hidden>
+    <div class="panel" id="tab-friends" hidden>
       <div id="friendsStatus" class="card"></div>
       <div id="friendsList"></div>
       <button id="friendsRefresh">Обновить друзей</button>
     </div>
 
-    <div id="tab-deals" hidden>
+    <div class="panel" id="tab-deals" hidden>
       <div id="dealsSettings" class="card" hidden></div>
       <div id="dealsBox"></div>
       <button id="dealsRefresh">Обновить цены</button>
     </div>
 
-    <div id="tab-inventory" hidden>
+    <div class="panel" id="tab-inventory" hidden>
       <div id="invSummary" class="card"></div>
       <div id="invHistory" class="card" hidden></div>
       <div id="invSettings" class="card" hidden></div>
@@ -133,7 +658,7 @@
       <button id="invRefresh" style="margin-top:10px">Обновить инвентарь</button>
     </div>
 
-    <div id="tab-watch" hidden>
+    <div class="panel" id="tab-watch" hidden>
       <div class="card">
         <h3>Следить за ценой</h3>
         <input type="text" id="watchName" placeholder="Название, как на площадке Steam">
@@ -148,12 +673,12 @@
       <div id="watchBox"></div>
     </div>
 
-    <div id="tab-faceit" hidden>
+    <div class="panel" id="tab-faceit" hidden>
       <div id="faceitBox"></div>
       <button id="faceitRefresh" style="margin-top:10px">Обновить Faceit</button>
     </div>
 
-    <div id="tab-accounts" hidden>
+    <div class="panel" id="tab-accounts" hidden>
       <div id="accounts"></div>
       <div id="actions">
         <button id="linkBtn">Привязать Steam</button>
@@ -164,6 +689,25 @@
       <select id="ccSelect"></select>
       <div class="muted">Под ценой в выбранной валюте показывается примерная сумма в рублях по курсу ЦБ РФ.</div>
     </div>
+
+    <div class="panel" id="tab-look" hidden>
+      <div class="card">
+        <h3>Тема оформления</h3>
+        <div class="muted" style="margin-bottom:10px">Выбор запоминается на этом устройстве.</div>
+        <div id="themeGrid" class="theme-grid"></div>
+      </div>
+      <div class="card">
+        <h3>Снег и гирлянды</h3>
+        <div id="fxBox"></div>
+        <div class="muted" style="margin-top:6px">Работают с любой темой. Быстро включить или выключить сразу оба эффекта можно кнопкой со снежинкой вверху экрана.</div>
+      </div>
+    </div>
+
+    <nav class="bottom">
+      <button class="nav-btn active" type="button" data-sec="steam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4"/><path d="M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.2l-1.4 6.5a2.6 2.6 0 0 0 4.4 2.3L8 15h8l2.2 2a2.6 2.6 0 0 0 4.4-2.3l-1.4-6.5A4 4 0 0 0 17.3 5z"/></svg><span>Steam</span></button>
+      <button class="nav-btn" type="button" data-sec="cs2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>CS2</span></button>
+      <button class="nav-btn" type="button" data-sec="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Настройки</span></button>
+    </nav>
   </div>
 
   <p id="msg"></p>
@@ -258,16 +802,55 @@
       return data;
     }
 
-    // ---------- Вкладки ----------
-    const TABS = ["profile", "library", "friends", "deals", "inventory", "watch", "faceit", "accounts"];
+    // ---------- Разделы и вкладки ----------
+    const SECTIONS = {
+      steam: { subs: [["profile", "Профиль"], ["library", "Библиотека"], ["friends", "Друзья"], ["deals", "Вишлист"]] },
+      cs2: { subs: [["inventory", "Инвентарь"], ["watch", "Слежка"], ["faceit", "Faceit"]] },
+      settings: { subs: [["accounts", "Аккаунты"], ["look", "Оформление"]] },
+    };
+    const TABS = Object.values(SECTIONS).flatMap((s) => s.subs.map((x) => x[0]));
+    const lastTab = { steam: "profile", cs2: "inventory", settings: "accounts" };
+
+    function sectionOf(tab) {
+      for (const k of Object.keys(SECTIONS)) {
+        if (SECTIONS[k].subs.some((x) => x[0] === tab)) return k;
+      }
+      return "steam";
+    }
+
+    // Лёгкая вибрация при нажатии (если Telegram поддерживает)
+    function tick() {
+      try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
+    }
+
+    function renderSubnav(sec, active) {
+      const box = document.getElementById("subnav");
+      box.innerHTML = "";
+      for (const [id, label] of SECTIONS[sec].subs) {
+        const b = el("button", "seg" + (id === active ? " active" : ""), label);
+        b.type = "button";
+        b.onclick = () => { tick(); showTab(id); };
+        box.appendChild(b);
+      }
+      const act = box.querySelector(".active");
+      if (act) box.scrollLeft = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2;
+    }
+
     function showTab(name) {
+      const sec = sectionOf(name);
+      lastTab[sec] = name;
       for (const t of TABS) {
         document.getElementById("tab-" + t).hidden = t !== name;
       }
-      document.querySelectorAll(".tab").forEach((b) =>
-        b.classList.toggle("active", b.dataset.tab === name)
+      document.querySelectorAll(".nav-btn").forEach((b) =>
+        b.classList.toggle("active", b.dataset.sec === sec)
       );
-      // При первом открытии «Скидок» (или смене аккаунтов/валюты) загружаем данные
+      renderSubnav(sec, name);
+      // Выбор аккаунта нужен только в Steam и CS2
+      document.getElementById("accSelect").classList.toggle("sel-off", sec === "settings");
+      window.scrollTo(0, 0);
+
+      // При первом открытии (или смене аккаунтов/валюты) загружаем данные
       if (name === "deals") {
         const key = state.accounts.map((a) => a.steam_id).join(",") + "|" + state.cc;
         if (!dealsState.busy && (!dealsState.data || dealsState.key !== key)) {
@@ -292,8 +875,8 @@
         if (!faceitState.busy && !faceitState.data) loadFaceit(false);
       }
     }
-    document.querySelectorAll(".tab").forEach((b) => {
-      b.onclick = () => showTab(b.dataset.tab);
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.onclick = () => { tick(); showTab(lastTab[b.dataset.sec]); };
     });
 
     // ---------- Стоимость библиотеки ----------
@@ -865,7 +1448,7 @@
         } else {
           if (it[4] > 0) {
             const dsc = el("div", "", "−" + it[4] + "%  " + it[2]);
-            dsc.style.color = "#2e9d4f";
+            dsc.style.color = "var(--good)";
             dsc.style.fontWeight = "bold";
             right.appendChild(dsc);
             const old = el("div", "", it[3]);
@@ -1204,7 +1787,7 @@
       line.setAttribute("fill", "none");
       line.setAttribute("stroke-width", "2");
       line.setAttribute("vector-effect", "non-scaling-stroke");
-      line.style.stroke = "var(--tg-theme-button-color, #2481cc)";
+      line.style.stroke = "var(--accent)";
       svg.appendChild(line);
       return svg;
     }
@@ -1240,7 +1823,7 @@
       const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
       const line = el("div", "name",
         "За " + days + " дн.: " + sign + Math.abs(pct).toFixed(1) + "% (" + sign + moneyAuto(Math.abs(diff), d.currency) + ")");
-      line.style.color = diff > 0 ? "#2e9d4f" : diff < 0 ? "#c0392b" : "";
+      line.style.color = diff > 0 ? "var(--good)" : diff < 0 ? "var(--bad)" : "";
       line.style.marginTop = "6px";
       box.appendChild(line);
       box.appendChild(el("div", "muted", "Точек в истории: " + hist.length + ", с " + hist[0][0] + "."));
@@ -1618,7 +2201,7 @@
         const first = eh[0], last = eh[eh.length - 1];
         const diff = last[1] - first[1];
         const line = el("div", "name", (diff > 0 ? "+" : diff < 0 ? "−" : "") + Math.abs(diff) + " ELO с " + first[0]);
-        line.style.color = diff > 0 ? "#2e9d4f" : diff < 0 ? "#c0392b" : "";
+        line.style.color = diff > 0 ? "var(--good)" : diff < 0 ? "var(--bad)" : "";
         line.style.marginTop = "6px";
         card.appendChild(line);
         card.appendChild(el("div", "muted", "История копится с момента привязки: Faceit не отдаёт прошлые значения ELO."));
@@ -1649,7 +2232,7 @@
           dot.style.fontSize = "12px";
           dot.style.fontWeight = "bold";
           dot.style.color = "#fff";
-          dot.style.background = m[2] === 1 ? "#2e9d4f" : "#c0392b";
+          dot.style.background = m[2] === 1 ? "var(--good)" : "var(--bad)";
           dots.appendChild(dot);
         }
         form.appendChild(dots);
@@ -1670,10 +2253,10 @@
           const sorted = solid.slice().sort((a, b) => b.winrate - a.winrate);
           const best = sorted[0], worst = sorted[sorted.length - 1];
           const b = el("div", "", "👍 Лучшая: " + mapTitle(best.name) + " (" + fmt(best.winrate) + "% за " + best.matches + ")");
-          b.style.color = "#2e9d4f";
+          b.style.color = "var(--good)";
           card.appendChild(b);
           const w = el("div", "", "👎 Слабая: " + mapTitle(worst.name) + " (" + fmt(worst.winrate) + "% за " + worst.matches + ")");
-          w.style.color = "#c0392b";
+          w.style.color = "var(--bad)";
           w.style.marginBottom = "8px";
           card.appendChild(w);
         }
@@ -1690,7 +2273,7 @@
           const bar = el("div", "bar");
           const fill = el("div");
           fill.style.width = Math.max(0, Math.min(100, m.winrate || 0)) + "%";
-          fill.style.background = (m.winrate || 0) >= 50 ? "#2e9d4f" : "#c0392b";
+          fill.style.background = (m.winrate || 0) >= 50 ? "var(--good)" : "var(--bad)";
           bar.appendChild(fill);
           row.appendChild(bar);
           card.appendChild(row);
@@ -1707,7 +2290,7 @@
           // m = [id, карта, победа, убийства, смерти, K/D, счёт, время, HS%]
           const row = el("div", "row");
           row.style.padding = "6px 0 6px 8px";
-          row.style.borderLeft = "3px solid " + (m[2] === 1 ? "#2e9d4f" : "#c0392b");
+          row.style.borderLeft = "3px solid " + (m[2] === 1 ? "var(--good)" : "var(--bad)");
           row.style.marginBottom = "4px";
           if (m[0]) {
             row.style.cursor = "pointer";
@@ -1992,7 +2575,272 @@
       }
     });
 
+    // =====================================================================
+    //  ОФОРМЛЕНИЕ: темы, снег, гирлянды
+    // =====================================================================
+    const THEMES = [
+      { id: "aurora", name: "Аврора", hint: "Северное сияние", p: ["#061326", "#0f5c66", "#36f0c8", "#7a6bff"] },
+      { id: "neon", name: "Неон", hint: "Ночной квартал", p: ["#08060f", "#4a1486", "#ff2bd6", "#22e4ff"] },
+      { id: "steel", name: "Стим", hint: "Классика", p: ["#171a21", "#2a475e", "#66c0f4", "#a4d007"] },
+      { id: "sunset", name: "Закат", hint: "Ретро-солнце", p: ["#2a0a4a", "#ff4f81", "#ffb347", "#b44cff"] },
+      { id: "frost", name: "Иней", hint: "Светлая", p: ["#f6faff", "#c9dcff", "#3f62ff", "#19b6ff"] },
+      { id: "newyear", name: "Новый год", hint: "Праздничная", p: ["#071522", "#12503a", "#e63946", "#f4c95d"] },
+    ];
+
+    function loadPref(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v === null ? fallback : JSON.parse(v);
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function savePref(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+
+    let theme = loadPref("theme", "aurora");
+    if (!THEMES.some((t) => t.id === theme)) theme = "aurora";
+    let fx = loadPref("fx", { snow: false, garland: false });
+
+    // Цвета Telegram и цвет снега подстраиваем под тему
+    function syncChrome() {
+      const cs = getComputedStyle(document.documentElement);
+      const bg = cs.getPropertyValue("--bg").trim();
+      snow.color = cs.getPropertyValue("--snow-rgb").trim() || "255,255,255";
+      try { tg.setHeaderColor(bg); } catch (e) {}
+      try { tg.setBackgroundColor(bg); } catch (e) {}
+      try { tg.setBottomBarColor(bg); } catch (e) {}
+    }
+
+    function setTheme(id) {
+      const run = () => {
+        theme = id;
+        document.documentElement.dataset.theme = id;
+        savePref("theme", id);
+        syncChrome();
+        renderLook();
+      };
+      // Плавное перетекание между темами, если браузер умеет
+      if (document.startViewTransition) {
+        try { document.startViewTransition(run); return; } catch (e) {}
+      }
+      run();
+    }
+
+    function switchRow(title, hint, on, onChange) {
+      const row = el("label", "switch-row");
+      const txt = el("div", "grow");
+      txt.appendChild(el("div", "name", title));
+      txt.appendChild(el("div", "muted", hint));
+      const input = el("input", "sw-input");
+      input.type = "checkbox";
+      input.checked = on;
+      input.onchange = () => { tick(); onChange(input.checked); };
+      row.appendChild(txt);
+      row.appendChild(input);
+      row.appendChild(el("span", "sw"));
+      return row;
+    }
+
+    function renderLook() {
+      const grid = document.getElementById("themeGrid");
+      const fxBox = document.getElementById("fxBox");
+      if (!grid || !fxBox) return;
+
+      grid.innerHTML = "";
+      for (const t of THEMES) {
+        const b = el("button", "theme-card" + (t.id === theme ? " sel" : ""));
+        b.type = "button";
+        t.p.forEach((c, i) => b.style.setProperty("--p" + (i + 1), c));
+        const prev = el("div", "tc-prev");
+        prev.appendChild(el("i"));
+        prev.appendChild(el("i"));
+        prev.appendChild(el("i"));
+        b.appendChild(prev);
+        b.appendChild(el("div", "tc-name", t.name));
+        b.appendChild(el("div", "tc-hint", t.hint));
+        b.onclick = () => { tick(); setTheme(t.id); };
+        grid.appendChild(b);
+      }
+
+      fxBox.innerHTML = "";
+      fxBox.appendChild(switchRow("Снег", "Снежинки падают поверх всего экрана", fx.snow, (v) => { fx.snow = v; applyFx(); }));
+      fxBox.appendChild(switchRow("Гирлянды", "Мерцающие лампочки вдоль верхнего края", fx.garland, (v) => { fx.garland = v; applyFx(); }));
+    }
+
+    // ---------- Снег ----------
+    const snow = { on: false, raf: 0, flakes: [], w: 0, h: 0, ctx: null, color: "255,255,255", last: 0 };
+
+    function newFlake(anywhere) {
+      return {
+        x: Math.random() * snow.w,
+        y: anywhere ? Math.random() * snow.h : -10,
+        r: 0.8 + Math.random() * 2.6,
+        vy: 0.45 + Math.random() * 1.1,
+        ph: Math.random() * Math.PI * 2,
+        sw: 0.3 + Math.random() * 0.9,
+        a: 0.45 + Math.random() * 0.5,
+      };
+    }
+
+    function snowInit() {
+      const c = document.getElementById("snow");
+      snow.ctx = c.getContext("2d");
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      snow.w = window.innerWidth;
+      snow.h = window.innerHeight;
+      c.width = snow.w * dpr;
+      c.height = snow.h * dpr;
+      c.style.width = snow.w + "px";
+      c.style.height = snow.h + "px";
+      snow.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(150, Math.max(55, (snow.w * snow.h) / 8500)));
+      snow.flakes = Array.from({ length: count }, () => newFlake(true));
+    }
+
+    function snowFrame(ts) {
+      if (!snow.on) return;
+      const dt = Math.min(2.5, (ts - snow.last) / 16.7 || 1);
+      snow.last = ts;
+      const ctx = snow.ctx;
+      ctx.clearRect(0, 0, snow.w, snow.h);
+      const wind = Math.sin(ts / 4200) * 0.35;
+      ctx.fillStyle = "rgb(" + snow.color + ")";
+
+      for (const f of snow.flakes) {
+        f.y += f.vy * dt * (0.6 + f.r / 3);
+        f.ph += 0.012 * dt;
+        f.x += (Math.sin(f.ph) * f.sw + wind) * dt * 0.5;
+        if (f.y > snow.h + 10) Object.assign(f, newFlake(false));
+        if (f.x > snow.w + 10) f.x = -10;
+        if (f.x < -10) f.x = snow.w + 10;
+
+        ctx.globalAlpha = f.a;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, 6.2832);
+        ctx.fill();
+        if (f.r > 2.2) {
+          ctx.globalAlpha = f.a * 0.25;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r * 2.3, 0, 6.2832);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      snow.raf = requestAnimationFrame(snowFrame);
+    }
+
+    function snowStart() {
+      if (snow.on) return;
+      snow.on = true;
+      document.getElementById("snow").hidden = false;
+      snowInit();
+      snow.last = 0;
+      snow.raf = requestAnimationFrame(snowFrame);
+    }
+
+    function snowStop() {
+      snow.on = false;
+      cancelAnimationFrame(snow.raf);
+      const c = document.getElementById("snow");
+      if (snow.ctx) snow.ctx.clearRect(0, 0, snow.w, snow.h);
+      c.hidden = true;
+    }
+
+    // ---------- Гирлянды ----------
+    function buildGarland() {
+      const box = document.getElementById("garland");
+      box.innerHTML = "";
+      const NS = "http://www.w3.org/2000/svg";
+      const W = window.innerWidth;
+      const n = Math.max(3, Math.round(W / (W < 500 ? 100 : 140)));
+      const sw = W / n;
+      const sag = 26;
+      const colors = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#c77dff"];
+
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 " + W + " 74");
+      svg.setAttribute("preserveAspectRatio", "none");
+
+      let k = 0;
+      for (let i = 0; i < n; i++) {
+        const x0 = i * sw, x1 = (i + 1) * sw, cx = (x0 + x1) / 2;
+        const y0 = 3, cy = y0 + 2 * sag;
+
+        const wire = document.createElementNS(NS, "path");
+        wire.setAttribute("class", "wire");
+        wire.setAttribute("d", "M" + x0 + " " + y0 + " Q" + cx + " " + cy + " " + x1 + " " + y0);
+        svg.appendChild(wire);
+
+        for (const t of [0.14, 0.38, 0.62, 0.86]) {
+          const px = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1;
+          const py = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y0;
+          // наклон провода в этой точке, лампочка висит перпендикулярно
+          const dx = 2 * (1 - t) * (cx - x0) + 2 * t * (x1 - cx);
+          const dy = 2 * (1 - t) * (cy - y0) + 2 * t * (y0 - cy);
+          const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+          const g = document.createElementNS(NS, "g");
+          g.setAttribute("transform", "translate(" + px.toFixed(1) + " " + py.toFixed(1) + ") rotate(" + deg.toFixed(1) + ")");
+          const cap = document.createElementNS(NS, "rect");
+          cap.setAttribute("class", "cap");
+          cap.setAttribute("x", "-2.5"); cap.setAttribute("y", "-1"); cap.setAttribute("width", "5"); cap.setAttribute("height", "5"); cap.setAttribute("rx", "1");
+          const bulb = document.createElementNS(NS, "ellipse");
+          bulb.setAttribute("class", "bulb b" + (k % 4));
+          bulb.setAttribute("cx", "0"); bulb.setAttribute("cy", "10"); bulb.setAttribute("rx", "4.6"); bulb.setAttribute("ry", "7");
+          bulb.style.color = colors[k % colors.length];
+          g.appendChild(cap);
+          g.appendChild(bulb);
+          svg.appendChild(g);
+          k++;
+        }
+      }
+      box.appendChild(svg);
+    }
+
+    // ---------- Применение эффектов ----------
+    function applyFx() {
+      savePref("fx", fx);
+      document.body.classList.toggle("has-garland", !!fx.garland);
+      const g = document.getElementById("garland");
+      g.hidden = !fx.garland;
+      if (fx.garland) buildGarland();
+      if (fx.snow) snowStart(); else snowStop();
+      document.getElementById("fxBtn").setAttribute("aria-pressed", String(!!(fx.snow || fx.garland)));
+      renderLook();
+    }
+
+    // Кнопка в шапке: если что-то включено, выключает всё, иначе включает оба эффекта
+    document.getElementById("fxBtn").onclick = () => {
+      tick();
+      const any = fx.snow || fx.garland;
+      fx = { snow: !any, garland: !any };
+      applyFx();
+    };
+    document.getElementById("themeBtn").onclick = () => { tick(); showTab("look"); };
+
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (fx.garland) buildGarland();
+        if (snow.on) snowInit();
+      }, 200);
+    });
+
+    // Сообщения показываем как всплывающую плашку и убираем через несколько секунд
+    let msgTimer;
+    new MutationObserver(() => {
+      clearTimeout(msgTimer);
+      if (msg.textContent) msgTimer = setTimeout(() => { msg.textContent = ""; }, 9000);
+    }).observe(msg, { childList: true, characterData: true, subtree: true });
+
     renderCcSelect();
+    document.documentElement.dataset.theme = theme;
+    syncChrome();
+    applyFx();
+    showTab("profile");
     if (!tg.initData) {
       hello.textContent = "Открой приложение через Telegram";
     } else {
