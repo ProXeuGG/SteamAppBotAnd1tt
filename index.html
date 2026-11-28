@@ -158,6 +158,33 @@
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
     @media (max-width:430px) { body { padding:12px; } .appearance { grid-template-columns:1fr; }
       .festive-toggle { width:100%; } }
+
+    /* ── New visual system ───────────────────────────── */
+    :root{--app-bg:#080b13;--surface:rgba(17,23,36,.94);--surface-2:#141d2d;--ink:#f2f5fc;--muted-ink:#8c9ab1;--accent:#8b9cff;--accent-2:#54e0cb;--line:rgba(153,174,216,.14);--glow:rgba(112,132,255,.22)}
+    body{padding:clamp(14px,3vw,30px);max-width:1180px;margin:0 auto;background-color:var(--app-bg);background-image:radial-gradient(ellipse at 12% -10%,var(--glow),transparent 42%),radial-gradient(ellipse at 100% 35%,rgba(39,194,181,.07),transparent 35%),linear-gradient(180deg,rgba(255,255,255,.018),transparent 35%);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;line-height:1.45}
+    body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.16;background-image:radial-gradient(rgba(255,255,255,.16) .6px,transparent .6px);background-size:5px 5px}
+    body[data-theme="aurora"]{--app-bg:#061713;--surface:rgba(11,34,29,.96);--surface-2:#102b25;--ink:#edfff8;--muted-ink:#9abdb0;--accent:#65e5b4;--accent-2:#b5ed83;--line:rgba(120,237,185,.16);--glow:rgba(55,211,148,.22)}
+    body[data-theme="ocean"]{--app-bg:#071522;--surface:rgba(13,34,53,.96);--surface-2:#102b43;--ink:#eef8ff;--muted-ink:#9bb8cf;--accent:#59b9ff;--accent-2:#55e2d0;--line:rgba(105,190,255,.17);--glow:rgba(43,143,224,.25)}
+    body[data-theme="rose"]{--app-bg:#1a101b;--surface:rgba(43,26,43,.96);--surface-2:#352139;--ink:#fff1fa;--muted-ink:#c7a6bf;--accent:#f08ac5;--accent-2:#c3a0ff;--line:rgba(255,164,218,.17);--glow:rgba(225,91,169,.22)}
+    body[data-theme="emerald"]{--app-bg:#0c1712;--surface:rgba(20,40,31,.96);--surface-2:#1b3528;--ink:#effff4;--muted-ink:#a6c4b0;--accent:#65d99b;--accent-2:#d5c46e;--line:rgba(124,230,164,.16);--glow:rgba(68,190,120,.2)}
+    body[data-theme="newyear"]{--app-bg:#0b1224;--surface:rgba(19,34,59,.97);--surface-2:#203554;--ink:#f4f8ff;--muted-ink:#b3c5df;--accent:#ed6678;--accent-2:#66d5a0;--line:rgba(190,218,255,.18);--glow:rgba(54,108,190,.25)}
+    #hello{font-size:clamp(25px,5vw,38px);font-weight:850;letter-spacing:-1.3px;margin:5px 0 22px;line-height:1.1}
+    #main>select:first-child{max-width:100%;margin-bottom:18px}
+    select,input[type=text]{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:13px;min-height:44px;padding:11px 13px}
+    button{border:1px solid transparent;border-radius:13px;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 62%,var(--accent-2)));color:#07111d;font-weight:750;box-shadow:0 7px 22px var(--glow);transition:transform .18s ease,filter .18s ease,border-color .18s ease}
+    button:active{transform:scale(.97)}
+    @media(hover:hover){button:hover{filter:brightness(1.09);transform:translateY(-2px)}}
+    .control-deck{padding:19px;margin:0 0 17px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,var(--surface),color-mix(in srgb,var(--surface) 78%,var(--accent) 22%));box-shadow:0 18px 50px rgba(0,0,0,.2);backdrop-filter:blur(18px)}
+    .deck-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.deck-heading h3{font-size:20px;margin:3px 0 0;letter-spacing:-.5px}.eyebrow{display:block;color:var(--muted-ink);font-size:9px;font-weight:850;letter-spacing:.18em}.deck-mark{font-size:28px;color:var(--accent);opacity:.85}
+    .theme-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.theme-chip{display:flex;align-items:center;gap:8px;justify-content:flex-start;min-width:0;padding:9px 10px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);box-shadow:none;font-size:12px}.theme-chip.active{border-color:var(--accent);background:color-mix(in srgb,var(--surface-2) 76%,var(--accent) 24%);box-shadow:0 0 0 2px var(--glow)}.swatch{width:17px;height:17px;flex:0 0 17px;border-radius:6px;border:1px solid rgba(255,255,255,.25)}.midnight-swatch{background:linear-gradient(135deg,#151b37,#8b9cff)}.aurora-swatch{background:linear-gradient(135deg,#092c28,#65e5b4)}.ocean-swatch{background:linear-gradient(135deg,#08263f,#59b9ff)}.rose-swatch{background:linear-gradient(135deg,#44213e,#f08ac5)}.emerald-swatch{background:linear-gradient(135deg,#153b2a,#65d99b)}.newyear-swatch{background:linear-gradient(135deg,#1d355d,#ed6678 55%,#66d5a0)}
+    .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+    .effects-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}.effects-copy strong,.effects-copy small{display:block}.effects-copy strong{font-size:13px;margin:3px 0}.effects-copy small{font-size:11px;color:var(--muted-ink)}.effect-actions{display:flex;gap:7px}.effect-btn{display:flex;align-items:center;gap:6px;padding:9px 11px;background:var(--surface-2);color:var(--muted-ink);border:1px solid var(--line);box-shadow:none;font-size:11px}.effect-btn span{font-size:15px;color:var(--accent)}.effect-btn b{font-size:9px;text-transform:uppercase;letter-spacing:.06em}.effect-btn.enabled{color:var(--ink);border-color:var(--accent);background:color-mix(in srgb,var(--surface-2) 78%,var(--accent) 22%)}.effect-btn.enabled b{color:var(--accent)}
+    .main-nav{padding:14px;margin-bottom:18px;border:1px solid var(--line);border-radius:19px;background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.14)}.nav-caption{display:flex;justify-content:space-between;margin:0 2px 10px}.nav-hint{font-size:9px;letter-spacing:.15em;color:var(--muted-ink)}.nav-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 4px;background:transparent;color:var(--muted-ink);border:1px solid transparent;box-shadow:none;font-size:10px}.nav-item>span{font-size:19px;line-height:1;color:var(--accent)}.nav-item.active{color:var(--ink);background:var(--surface-2);border-color:var(--line);box-shadow:inset 0 -2px var(--accent)}
+    .card,.stat{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.12);backdrop-filter:blur(12px)}.stat{background:var(--surface-2)}.muted,.stat .l{color:var(--muted-ink);opacity:1}.bar{overflow:hidden}.bar div{background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+    #snowLayer{z-index:30;opacity:.68}#garlandLayer{z-index:31;height:52px;border:0;justify-content:space-evenly}#garlandLayer:before{content:"";position:absolute;left:0;right:0;top:0;height:22px;border-top:2px solid rgba(205,220,235,.35);border-radius:0 0 50% 50%}#garlandLayer span{position:relative;margin-top:15px;font-size:19px;animation:twinkle 1.15s ease-in-out infinite alternate}#garlandLayer span:nth-child(2n){animation-delay:.3s}#garlandLayer span:nth-child(3n){animation-delay:.7s}
+    body.snow-on #snowLayer{display:block}body.garland-on #garlandLayer{display:flex}
+    @media(max-width:700px){.theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.nav-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    @media(max-width:430px){body{padding:12px}.control-deck{padding:14px}.theme-chip{padding:8px 7px;font-size:11px}.effects-row{align-items:flex-start;flex-direction:column}.effect-actions{width:100%}.effect-btn{flex:1;justify-content:center}.nav-grid{gap:4px}.nav-item{padding:9px 2px}}
   </style>
 </head>
 <body data-theme="midnight">
@@ -168,39 +195,40 @@
   <div id="main" hidden>
     <select id="accSelect"></select>
 
-    <div class="appearance">
-      <label class="appearance-label" for="themeSelect">Оформление</label>
-      <select id="themeSelect" aria-label="Выбрать тему">
-        <option value="midnight">🌌 Midnight — ночная</option>
-        <option value="aurora">🌈 Aurora — северное сияние</option>
-        <option value="ocean">🌊 Ocean — океан</option>
-        <option value="rose">🌸 Sakura — розовая</option>
-        <option value="emerald">💎 Emerald — изумрудная</option>
-        <option value="newyear">🎄 Новый год</option>
+    <section class="control-deck">
+      <div class="deck-heading"><div><span class="eyebrow">PERSONALIZATION</span><h3>Твоя атмосфера</h3></div><span class="deck-mark">✳</span></div>
+      <div class="theme-grid" role="group" aria-label="Выбор темы">
+        <button class="theme-chip active" data-theme-choice="midnight" type="button"><i class="swatch midnight-swatch"></i><span>Midnight</span></button>
+        <button class="theme-chip" data-theme-choice="aurora" type="button"><i class="swatch aurora-swatch"></i><span>Aurora</span></button>
+        <button class="theme-chip" data-theme-choice="ocean" type="button"><i class="swatch ocean-swatch"></i><span>Ocean</span></button>
+        <button class="theme-chip" data-theme-choice="rose" type="button"><i class="swatch rose-swatch"></i><span>Sakura</span></button>
+        <button class="theme-chip" data-theme-choice="emerald" type="button"><i class="swatch emerald-swatch"></i><span>Emerald</span></button>
+        <button class="theme-chip" data-theme-choice="newyear" type="button"><i class="swatch newyear-swatch"></i><span>New Year</span></button>
+      </div>
+      <select id="themeSelect" class="visually-hidden" aria-label="Выбрать тему">
+        <option value="midnight">Midnight</option><option value="aurora">Aurora</option><option value="ocean">Ocean</option><option value="rose">Sakura</option><option value="emerald">Emerald</option><option value="newyear">New Year</option>
       </select>
-      <button id="festiveToggle" class="festive-toggle" type="button" aria-pressed="false">❄️ Снег и гирлянды: выкл.</button>
-    </div>
+      <div class="effects-row">
+        <div class="effects-copy"><span class="eyebrow">LIVE EFFECTS</span><strong>Праздничные эффекты</strong><small>Включай каждый независимо</small></div>
+        <div class="effect-actions"><button id="snowToggle" class="effect-btn" type="button" aria-pressed="false"><span>❄</span> Снег <b>Выкл</b></button><button id="garlandToggle" class="effect-btn" type="button" aria-pressed="false"><span>✦</span> Гирлянда <b>Выкл</b></button></div>
+      </div>
+      <button id="festiveToggle" type="button" hidden aria-hidden="true">Эффекты</button>
+    </section>
 
-    <div class="tabs">
-      <select id="sectionSelect" aria-label="Перейти в раздел">
-        <optgroup label="Главное">
-          <option value="profile">👤 Профиль</option>
-          <option value="library">🎮 Библиотека</option>
-        </optgroup>
-        <optgroup label="Сообщество">
-          <option value="friends">👥 Друзья</option>
-          <option value="faceit">🎯 Faceit</option>
-        </optgroup>
-        <optgroup label="Предметы и цены">
-          <option value="deals">🏷️ Скидки</option>
-          <option value="inventory">💼 Инвентарь</option>
-          <option value="watch">🔔 Слежка за ценой</option>
-        </optgroup>
-        <optgroup label="Настройки">
-          <option value="accounts">⚙️ Аккаунты и валюта</option>
-        </optgroup>
-      </select>
-    </div>
+    <nav class="main-nav" aria-label="Разделы">
+      <div class="nav-caption"><span class="eyebrow">WORKSPACE</span><span class="nav-hint">РАЗДЕЛЫ</span></div>
+      <div class="nav-grid">
+        <button class="nav-item active" data-tab="profile" type="button"><span>◈</span>Обзор</button>
+        <button class="nav-item" data-tab="library" type="button"><span>▦</span>Игры</button>
+        <button class="nav-item" data-tab="friends" type="button"><span>♧</span>Друзья</button>
+        <button class="nav-item" data-tab="deals" type="button"><span>⌁</span>Скидки</button>
+        <button class="nav-item" data-tab="inventory" type="button"><span>◇</span>Инвентарь</button>
+        <button class="nav-item" data-tab="watch" type="button"><span>◎</span>Цены</button>
+        <button class="nav-item" data-tab="faceit" type="button"><span>✳</span>Faceit</button>
+        <button class="nav-item" data-tab="accounts" type="button"><span>⚙</span>Аккаунты</button>
+      </div>
+      <select id="sectionSelect" class="visually-hidden" aria-label="Перейти в раздел"><option value="profile">Обзор</option><option value="library">Игры</option><option value="friends">Друзья</option><option value="deals">Скидки</option><option value="inventory">Инвентарь</option><option value="watch">Цены</option><option value="faceit">Faceit</option><option value="accounts">Аккаунты</option></select>
+    </nav>
 
     <div id="tab-profile"></div>
 
@@ -274,7 +302,7 @@
   <p id="msg"></p>
 
   <script>
-    const API_URL = "https://steam-bot-api.semenovsasha2102.workers.dev";
+    const API_URL = "https://steam-bot-api.ТВОЁИМЯ.workers.dev";
 
     const tg = window.Telegram.WebApp;
     tg.ready();
@@ -365,31 +393,34 @@
 
     // ---------- Оформление и праздничные эффекты (не затрагивают API) ----------
     const themeSelect = document.getElementById("themeSelect");
-    const festiveToggle = document.getElementById("festiveToggle");
+    const festiveToggle = document.getElementById("festiveToggle"); // legacy compatibility
     const sectionSelect = document.getElementById("sectionSelect");
+    const snowToggle = document.getElementById("snowToggle");
+    const garlandToggle = document.getElementById("garlandToggle");
     const THEMES = ["midnight", "aurora", "ocean", "rose", "emerald", "newyear"];
     function setTheme(theme) {
       const safeTheme = THEMES.includes(theme) ? theme : "midnight";
       document.body.dataset.theme = safeTheme;
       themeSelect.value = safeTheme;
+      document.querySelectorAll("[data-theme-choice]").forEach((b) => b.classList.toggle("active", b.dataset.themeChoice === safeTheme));
       try { localStorage.setItem("steam_theme", safeTheme); } catch (e) {}
     }
-    function setFestive(on) {
-      document.body.classList.toggle("festive-on", !!on);
-      festiveToggle.classList.toggle("enabled", !!on);
-      festiveToggle.setAttribute("aria-pressed", String(!!on));
-      festiveToggle.textContent = on ? "✨ Снег и гирлянды: вкл." : "❄️ Снег и гирлянды: выкл.";
-      try { localStorage.setItem("steam_festive", on ? "1" : "0"); } catch (e) {}
+    function setEffect(kind, on) {
+      const enabled = !!on;
+      document.body.classList.toggle(kind + "-on", enabled);
+      const btn = kind === "snow" ? snowToggle : garlandToggle;
+      btn.classList.toggle("enabled", enabled);
+      btn.setAttribute("aria-pressed", String(enabled));
+      btn.querySelector("b").textContent = enabled ? "Вкл" : "Выкл";
+      try { localStorage.setItem("steam_" + kind, enabled ? "1" : "0"); } catch (e) {}
     }
-    let savedTheme = "midnight", savedFestive = false;
-    try {
-      savedTheme = localStorage.getItem("steam_theme") || savedTheme;
-      savedFestive = localStorage.getItem("steam_festive") === "1";
-    } catch (e) {}
-    setTheme(savedTheme);
-    setFestive(savedFestive);
+    let savedTheme = "midnight", savedSnow = false, savedGarland = false;
+    try { savedTheme = localStorage.getItem("steam_theme") || savedTheme; savedSnow = localStorage.getItem("steam_snow") === "1"; savedGarland = localStorage.getItem("steam_garland") === "1"; } catch (e) {}
+    setTheme(savedTheme); setEffect("snow", savedSnow); setEffect("garland", savedGarland);
     themeSelect.onchange = () => setTheme(themeSelect.value);
-    festiveToggle.onclick = () => setFestive(!document.body.classList.contains("festive-on"));
+    document.querySelectorAll("[data-theme-choice]").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.themeChoice)));
+    snowToggle.onclick = () => setEffect("snow", !document.body.classList.contains("snow-on"));
+    garlandToggle.onclick = () => setEffect("garland", !document.body.classList.contains("garland-on"));
 
     // ---------- Вкладки ----------
     const TABS = ["profile", "library", "friends", "deals", "inventory", "watch", "faceit", "accounts"];
@@ -399,9 +430,7 @@
         document.getElementById("tab-" + t).hidden = t !== name;
       }
       sectionSelect.value = name;
-      document.querySelectorAll(".tab").forEach((b) =>
-        b.classList.toggle("active", b.dataset.tab === name)
-      );
+      document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
       // При первом открытии «Скидок» (или смене аккаунтов/валюты) загружаем данные
       if (name === "deals") {
         const key = state.accounts.map((a) => a.steam_id).join(",") + "|" + state.cc;
@@ -428,6 +457,7 @@
       }
     }
     sectionSelect.onchange = () => showTab(sectionSelect.value);
+    document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
     // ---------- Стоимость библиотеки ----------
     const valueMap = {};
