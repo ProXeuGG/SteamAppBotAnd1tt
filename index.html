@@ -77,24 +77,129 @@
     .bar { height: 4px; border-radius: 2px; background: rgba(128,128,128,0.25); margin-top: 4px; }
     .bar div { height: 100%; border-radius: 2px; background: var(--tg-theme-button-color, #2481cc); }
     #actions { display: flex; gap: 8px; margin-top: 12px; }
+
     #msg { margin-top: 12px; opacity: 0.8; }
+    :root {
+      --app-bg: #0b1020; --surface: rgba(25, 34, 58, .88); --surface-2: rgba(36, 48, 78, .82);
+      --ink: #edf2ff; --muted-ink: #a9b5d0; --accent: #8b9cff; --accent-2: #54d6c7;
+      --line: rgba(180, 198, 255, .16); --glow: rgba(108, 132, 255, .22);
+    }
+    body { position: relative; min-height: 100vh; overflow-x: hidden; isolation: isolate;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      color: var(--ink); background: var(--app-bg);
+      background-image: radial-gradient(ellipse at 12% 0%, var(--glow), transparent 48%),
+                        radial-gradient(ellipse at 100% 80%, rgba(52, 211, 190, .08), transparent 42%);
+      transition: background .55s ease, color .35s ease; }
+    body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+      background: linear-gradient(135deg, rgba(255,255,255,.025), transparent 45%); }
+    body[data-theme="aurora"] { --app-bg:#071b25; --surface:rgba(10,45,54,.88); --surface-2:rgba(18,65,68,.82);
+      --ink:#e7fff8; --muted-ink:#a4d5cb; --accent:#5de0b5; --accent-2:#8b9cff; --line:rgba(116,255,214,.18); --glow:rgba(53,224,176,.25);
+      background-image:radial-gradient(ellipse at 15% 0%,rgba(51,220,170,.24),transparent 48%),radial-gradient(ellipse at 90% 15%,rgba(102,110,255,.2),transparent 42%); }
+    body[data-theme="ocean"] { --app-bg:#071827; --surface:rgba(13,42,66,.9); --surface-2:rgba(19,58,87,.86);
+      --ink:#eaf7ff; --muted-ink:#a8c6dc; --accent:#55b9ff; --accent-2:#4ee0d0; --line:rgba(113,194,255,.2); --glow:rgba(41,143,225,.28);
+      background-image:radial-gradient(ellipse at 10% 0%,rgba(32,135,210,.3),transparent 50%),radial-gradient(ellipse at 100% 90%,rgba(36,207,197,.12),transparent 45%); }
+    body[data-theme="rose"] { --app-bg:#211522; --surface:rgba(58,35,57,.9); --surface-2:rgba(76,45,73,.86);
+      --ink:#fff0fa; --muted-ink:#d8b8cf; --accent:#f18ac4; --accent-2:#c6a0ff; --line:rgba(255,171,221,.2); --glow:rgba(235,107,181,.25);
+      background-image:radial-gradient(ellipse at 15% 0%,rgba(234,117,185,.25),transparent 48%),radial-gradient(ellipse at 100% 80%,rgba(174,123,255,.13),transparent 45%); }
+    body[data-theme="emerald"] { --app-bg:#0d1d19; --surface:rgba(23,53,43,.9); --surface-2:rgba(32,69,55,.86);
+      --ink:#edfff4; --muted-ink:#b0d1bd; --accent:#64d99b; --accent-2:#d5c46e; --line:rgba(124,230,164,.18); --glow:rgba(68,190,120,.23);
+      background-image:radial-gradient(ellipse at 12% 0%,rgba(49,171,105,.25),transparent 48%),radial-gradient(ellipse at 100% 90%,rgba(194,170,75,.1),transparent 42%); }
+    body[data-theme="newyear"] { --app-bg:#101b35; --surface:rgba(24,43,75,.91); --surface-2:rgba(35,59,94,.88);
+      --ink:#f4f8ff; --muted-ink:#bdcce3; --accent:#e34f65; --accent-2:#62c99b; --line:rgba(190,218,255,.2); --glow:rgba(48,105,174,.3);
+      background-image:radial-gradient(ellipse at 12% 0%,rgba(40,100,170,.3),transparent 48%),radial-gradient(ellipse at 100% 85%,rgba(192,45,68,.14),transparent 45%); }
+    h2 { font-size:clamp(23px,5vw,30px); letter-spacing:-.7px; margin:4px 0 18px; }
+    h3 { letter-spacing:-.25px; }
+    .appearance { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 10px; align-items:center;
+      padding:12px; margin-bottom:12px; border:1px solid var(--line); border-radius:17px;
+      background:var(--surface); box-shadow:0 10px 30px rgba(0,0,0,.12); backdrop-filter:blur(14px); }
+    .appearance-label { grid-column:1/-1; font-size:12px; color:var(--muted-ink); font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    select, input[type=text] { background:var(--surface-2); color:var(--ink); border:1px solid var(--line);
+      border-radius:12px; outline:none; transition:border-color .2s, box-shadow .2s, transform .2s; }
+    select:focus, input[type=text]:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--glow); }
+    .appearance select { margin:0; min-width:0; }
+    button { background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,var(--accent-2)));
+      color:#081322; font-weight:700; box-shadow:0 5px 16px var(--glow); transition:transform .2s,filter .2s,box-shadow .2s; }
+    button:active { transform:scale(.97); }
+    @media (hover:hover) { button:hover { filter:brightness(1.08); transform:translateY(-1px); } }
+    .festive-toggle { padding:10px 12px; font-size:13px; white-space:nowrap; }
+    .festive-toggle.enabled { background:linear-gradient(135deg,#d94e64,#259b72); color:#fff; }
+    .tabs { display:block; margin:10px 0 16px; }
+    #sectionSelect { margin:0; font-weight:700; min-height:48px; border-radius:14px; padding:11px 14px;
+      background-color:var(--surface); box-shadow:0 8px 24px rgba(0,0,0,.1); }
+    .card, .stat { background:var(--surface); border:1px solid var(--line); border-radius:16px;
+      box-shadow:0 8px 25px rgba(0,0,0,.09); backdrop-filter:blur(12px); }
+    .stat { background:var(--surface-2); }
+    .muted, .stat .l { color:var(--muted-ink); opacity:1; }
+    .bar { background:rgba(150,170,200,.2); overflow:hidden; }
+    .bar div { background:linear-gradient(90deg,var(--accent),var(--accent-2)); }
+    .game { border-radius:10px; transition:background .2s; }
+    .game:active { background:var(--surface-2); }
+    .avatar, .acc img, .game img, .frow img { box-shadow:0 3px 12px rgba(0,0,0,.2); }
+    #snowLayer, #garlandLayer { display:none; position:fixed; inset:0; pointer-events:none; z-index:20; }
+    body.festive-on #snowLayer, body.festive-on #garlandLayer { display:block; }
+    #snowLayer { opacity:.8; background-image:
+      radial-gradient(2px 2px at 20px 30px,#fff 98%,transparent),
+      radial-gradient(2px 2px at 80px 120px,#fff 98%,transparent),
+      radial-gradient(1.5px 1.5px at 150px 70px,#fff 98%,transparent),
+      radial-gradient(2.5px 2.5px at 220px 180px,#fff 98%,transparent);
+      background-size:260px 220px; animation:snowfall 12s linear infinite; }
+    #snowLayer::after { content:""; position:absolute; inset:-220px 0 0;
+      background-image:radial-gradient(2px 2px at 40px 80px,#fff 98%,transparent),radial-gradient(1px 1px at 180px 150px,#fff 98%,transparent);
+      background-size:310px 260px; animation:snowfall 18s linear infinite; opacity:.65; }
+    @keyframes snowfall { from { background-position:0 -220px; } to { background-position:0 100vh; } }
+    #garlandLayer { inset:0 0 auto; height:42px; display:none; justify-content:space-around; align-items:flex-start;
+      padding:0 5%; border-top:2px solid rgba(30,40,50,.6); }
+    #garlandLayer span { display:block; margin-top:10px; font-size:17px; color:#ffdf72;
+      text-shadow:0 0 5px #ffe58a,0 0 13px #ffbd38; animation:twinkle 1.4s ease-in-out infinite alternate; }
+    #garlandLayer span:nth-child(2n) { color:#ff6b82; text-shadow:0 0 6px #ff7189,0 0 14px #f33; animation-delay:.4s; }
+    #garlandLayer span:nth-child(3n) { color:#65e8b0; text-shadow:0 0 6px #65e8b0,0 0 14px #1a6; animation-delay:.8s; }
+    @keyframes twinkle { from { opacity:.45; filter:brightness(.8); } to { opacity:1; filter:brightness(1.5); } }
+    body.festive-on #hello { text-shadow:0 0 18px rgba(255,220,120,.22); }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+    @media (max-width:430px) { body { padding:12px; } .appearance { grid-template-columns:1fr; }
+      .festive-toggle { width:100%; } }
   </style>
 </head>
-<body>
+<body data-theme="midnight">
+  <div id="snowLayer" aria-hidden="true"></div>
+  <div id="garlandLayer" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
   <h2 id="hello">Загрузка...</h2>
 
   <div id="main" hidden>
     <select id="accSelect"></select>
 
+    <div class="appearance">
+      <label class="appearance-label" for="themeSelect">Оформление</label>
+      <select id="themeSelect" aria-label="Выбрать тему">
+        <option value="midnight">🌌 Midnight — ночная</option>
+        <option value="aurora">🌈 Aurora — северное сияние</option>
+        <option value="ocean">🌊 Ocean — океан</option>
+        <option value="rose">🌸 Sakura — розовая</option>
+        <option value="emerald">💎 Emerald — изумрудная</option>
+        <option value="newyear">🎄 Новый год</option>
+      </select>
+      <button id="festiveToggle" class="festive-toggle" type="button" aria-pressed="false">❄️ Снег и гирлянды: выкл.</button>
+    </div>
+
     <div class="tabs">
-      <button class="tab active" data-tab="profile">Профиль</button>
-      <button class="tab" data-tab="library">Библиотека</button>
-      <button class="tab" data-tab="friends">Друзья</button>
-      <button class="tab" data-tab="deals">Скидки</button>
-      <button class="tab" data-tab="inventory">Инвентарь</button>
-      <button class="tab" data-tab="watch">Слежка</button>
-      <button class="tab" data-tab="faceit">Faceit</button>
-      <button class="tab" data-tab="accounts">Аккаунты</button>
+      <select id="sectionSelect" aria-label="Перейти в раздел">
+        <optgroup label="Главное">
+          <option value="profile">👤 Профиль</option>
+          <option value="library">🎮 Библиотека</option>
+        </optgroup>
+        <optgroup label="Сообщество">
+          <option value="friends">👥 Друзья</option>
+          <option value="faceit">🎯 Faceit</option>
+        </optgroup>
+        <optgroup label="Предметы и цены">
+          <option value="deals">🏷️ Скидки</option>
+          <option value="inventory">💼 Инвентарь</option>
+          <option value="watch">🔔 Слежка за ценой</option>
+        </optgroup>
+        <optgroup label="Настройки">
+          <option value="accounts">⚙️ Аккаунты и валюта</option>
+        </optgroup>
+      </select>
     </div>
 
     <div id="tab-profile"></div>
@@ -258,12 +363,42 @@
       return data;
     }
 
+    // ---------- Оформление и праздничные эффекты (не затрагивают API) ----------
+    const themeSelect = document.getElementById("themeSelect");
+    const festiveToggle = document.getElementById("festiveToggle");
+    const sectionSelect = document.getElementById("sectionSelect");
+    const THEMES = ["midnight", "aurora", "ocean", "rose", "emerald", "newyear"];
+    function setTheme(theme) {
+      const safeTheme = THEMES.includes(theme) ? theme : "midnight";
+      document.body.dataset.theme = safeTheme;
+      themeSelect.value = safeTheme;
+      try { localStorage.setItem("steam_theme", safeTheme); } catch (e) {}
+    }
+    function setFestive(on) {
+      document.body.classList.toggle("festive-on", !!on);
+      festiveToggle.classList.toggle("enabled", !!on);
+      festiveToggle.setAttribute("aria-pressed", String(!!on));
+      festiveToggle.textContent = on ? "✨ Снег и гирлянды: вкл." : "❄️ Снег и гирлянды: выкл.";
+      try { localStorage.setItem("steam_festive", on ? "1" : "0"); } catch (e) {}
+    }
+    let savedTheme = "midnight", savedFestive = false;
+    try {
+      savedTheme = localStorage.getItem("steam_theme") || savedTheme;
+      savedFestive = localStorage.getItem("steam_festive") === "1";
+    } catch (e) {}
+    setTheme(savedTheme);
+    setFestive(savedFestive);
+    themeSelect.onchange = () => setTheme(themeSelect.value);
+    festiveToggle.onclick = () => setFestive(!document.body.classList.contains("festive-on"));
+
     // ---------- Вкладки ----------
     const TABS = ["profile", "library", "friends", "deals", "inventory", "watch", "faceit", "accounts"];
     function showTab(name) {
+      if (!TABS.includes(name)) name = "profile";
       for (const t of TABS) {
         document.getElementById("tab-" + t).hidden = t !== name;
       }
+      sectionSelect.value = name;
       document.querySelectorAll(".tab").forEach((b) =>
         b.classList.toggle("active", b.dataset.tab === name)
       );
@@ -292,9 +427,7 @@
         if (!faceitState.busy && !faceitState.data) loadFaceit(false);
       }
     }
-    document.querySelectorAll(".tab").forEach((b) => {
-      b.onclick = () => showTab(b.dataset.tab);
-    });
+    sectionSelect.onchange = () => showTab(sectionSelect.value);
 
     // ---------- Стоимость библиотеки ----------
     const valueMap = {};
