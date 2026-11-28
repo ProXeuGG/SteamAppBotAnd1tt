@@ -185,35 +185,42 @@
     body.snow-on #snowLayer{display:block}body.garland-on #garlandLayer{display:flex}
     @media(max-width:700px){.theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.nav-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
     @media(max-width:430px){body{padding:12px}.control-deck{padding:14px}.theme-chip{padding:8px 7px;font-size:11px}.effects-row{align-items:flex-start;flex-direction:column}.effect-actions{width:100%}.effect-btn{flex:1;justify-content:center}.nav-grid{gap:4px}.nav-item{padding:9px 2px}}
+
+    /* ===== REWORK 2026: clearer workspace and genuinely distinct themes ===== */
+    :root{--app-bg:#101318;--surface:#191e26;--surface-2:#222a35;--ink:#f2f4f7;--muted-ink:#98a3b2;--accent:#f29b38;--accent-2:#ffcf70;--line:rgba(255,255,255,.09);--glow:rgba(242,155,56,.2)}
+    body{padding:18px max(16px,calc((100vw - 1120px)/2));background:var(--app-bg);background-image:radial-gradient(ellipse at 8% 0%,var(--glow),transparent 34%),linear-gradient(180deg,rgba(255,255,255,.018),transparent 45%);color:var(--ink)}
+    body[data-theme="midnight"]{--app-bg:#101318;--surface:#191e26;--surface-2:#252d38;--ink:#f2f4f7;--muted-ink:#a2adbb;--accent:#f29b38;--accent-2:#ffcf70;--line:rgba(255,255,255,.09);--glow:rgba(242,155,56,.22)}
+    body[data-theme="aurora"]{--app-bg:#100c24;--surface:#20183b;--surface-2:#302451;--ink:#f6f0ff;--muted-ink:#b8a9d8;--accent:#c084fc;--accent-2:#4de1d2;--line:rgba(207,174,255,.17);--glow:rgba(160,93,255,.28);background-image:radial-gradient(ellipse at 12% 0%,rgba(164,90,255,.28),transparent 38%),radial-gradient(ellipse at 95% 70%,rgba(40,219,196,.12),transparent 35%)}
+    body[data-theme="ocean"]{--app-bg:#071b2a;--surface:#0d2b40;--surface-2:#123b55;--ink:#e8f8ff;--muted-ink:#9fc4d5;--accent:#39c5e8;--accent-2:#77f0d0;--line:rgba(96,210,239,.17);--glow:rgba(26,173,221,.26);background-image:radial-gradient(ellipse at 90% 0%,rgba(32,178,221,.22),transparent 42%),linear-gradient(145deg,transparent 55%,rgba(28,220,192,.07))}
+    body[data-theme="rose"]{--app-bg:#21121c;--surface:#321c2b;--surface-2:#48263b;--ink:#fff1f6;--muted-ink:#d5aebe;--accent:#ff6f9f;--accent-2:#ffc0a8;--line:rgba(255,156,190,.18);--glow:rgba(245,73,137,.24);background-image:radial-gradient(ellipse at 10% 0%,rgba(245,73,137,.25),transparent 40%),radial-gradient(ellipse at 100% 100%,rgba(255,185,142,.12),transparent 40%)}
+    body[data-theme="emerald"]{--app-bg:#101c17;--surface:#1a2c23;--surface-2:#263d30;--ink:#effff4;--muted-ink:#a8c9b4;--accent:#71d69b;--accent-2:#d4df76;--line:rgba(130,220,159,.16);--glow:rgba(74,190,115,.22);background-image:radial-gradient(ellipse at 0% 0%,rgba(69,173,105,.24),transparent 42%),linear-gradient(125deg,transparent 55%,rgba(203,213,94,.07))}
+    body[data-theme="newyear"]{--app-bg:#11182a;--surface:#1c2942;--surface-2:#293c5b;--ink:#f4f7ff;--muted-ink:#b6c4df;--accent:#ff596d;--accent-2:#70d6a1;--line:rgba(175,204,255,.18);--glow:rgba(70,118,205,.27);background-image:radial-gradient(ellipse at 8% 0%,rgba(65,118,205,.3),transparent 40%),radial-gradient(ellipse at 95% 90%,rgba(222,60,88,.13),transparent 40%)}
+    .app-header{display:flex;align-items:center;gap:12px;padding:8px 2px 18px;border-bottom:1px solid var(--line);margin-bottom:20px}.brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--accent);color:#101318;font-size:25px;font-weight:900;box-shadow:0 7px 22px var(--glow)}.brand-mark span{color:var(--accent-2)}.brand-title{font-size:14px;font-weight:900;letter-spacing:.16em}.brand-title em{font-style:normal;color:var(--accent)}.brand-subtitle{font-size:9px;letter-spacing:.13em;color:var(--muted-ink);margin-top:4px}.header-status{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--muted-ink)}.header-status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#57d68d;margin-right:6px;box-shadow:0 0 10px #57d68d}
+    #hello{font-size:clamp(24px,4vw,34px);letter-spacing:-.8px;margin:0 0 17px;font-weight:850}.account-bar{display:flex;align-items:center;gap:14px;padding:12px 15px;margin-bottom:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.account-label{flex:0 0 auto;color:var(--muted-ink);font-size:9px;font-weight:850;letter-spacing:.12em}.account-bar select{margin:0;max-width:430px;min-width:0;background:var(--surface-2)}
+    .main-nav{display:flex;flex-wrap:wrap;gap:5px;padding:8px;margin-bottom:20px;border:1px solid var(--line);border-radius:15px;background:var(--surface);box-shadow:0 12px 30px rgba(0,0,0,.12)}.nav-caption{display:none}.nav-grid{display:flex;flex-wrap:wrap;gap:5px;width:100%;grid-template-columns:none}.nav-item{flex:1 1 95px;min-width:80px;flex-direction:row;gap:7px;padding:11px 9px;border-radius:10px;font-size:12px;color:var(--muted-ink);white-space:nowrap}.nav-item>span{font-size:15px;color:var(--accent)}.nav-item.active{color:var(--ink);background:var(--surface-2);border:1px solid var(--line);box-shadow:inset 0 -2px var(--accent)}
+    .card,.stat{border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.1)}.stat{background:var(--surface-2)}select,input[type=text]{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:11px;min-height:44px}button{border-radius:11px;background:var(--accent);color:#11151b;box-shadow:none;font-weight:800}button.small{background:#bd4d55;color:white}.muted,.stat .l{color:var(--muted-ink)}
+    .settings-intro{padding:8px 2px 14px}.settings-intro h2{font-size:25px;margin:5px 0}.settings-intro p{color:var(--muted-ink);font-size:13px;margin:0;line-height:1.5}.settings-content{display:grid;grid-template-columns:1fr;gap:12px}.control-deck{margin:0;padding:19px;border-radius:17px;border:1px solid var(--line);background:var(--surface);box-shadow:0 12px 30px rgba(0,0,0,.12)}.deck-heading{margin-bottom:16px}.deck-heading h3{font-size:19px}.deck-mark{color:var(--accent)}.theme-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.theme-chip{min-height:60px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:7px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font-size:12px}.theme-chip.active{border-color:var(--accent);background:color-mix(in srgb,var(--surface-2) 80%,var(--accent) 20%);box-shadow:0 0 0 2px var(--glow)}.swatch{width:100%;height:8px;border:0;border-radius:8px}.midnight-swatch{background:linear-gradient(90deg,#101318,#f29b38)}.aurora-swatch{background:linear-gradient(90deg,#100c24,#c084fc,#4de1d2)}.ocean-swatch{background:linear-gradient(90deg,#071b2a,#39c5e8,#77f0d0)}.rose-swatch{background:linear-gradient(90deg,#21121c,#ff6f9f,#ffc0a8)}.emerald-swatch{background:linear-gradient(90deg,#101c17,#71d69b,#d4df76)}.newyear-swatch{background:linear-gradient(90deg,#11182a,#ff596d,#70d6a1)}.effects-row{margin-top:18px;padding-top:17px;border-top:1px solid var(--line);align-items:center}.effects-copy strong{font-size:14px}.effects-copy small{font-size:11px}.effect-actions{gap:8px}.effect-btn{padding:10px 13px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted-ink);font-size:12px}.effect-btn span{font-size:16px}.effect-btn.enabled{border-color:var(--accent);background:color-mix(in srgb,var(--surface-2) 78%,var(--accent) 22%);color:var(--ink)}
+    /* Garland is a decorative swag along the top edge, not an overlay across content. */
+    #garlandLayer{display:none;position:fixed;inset:0 0 auto;height:74px;z-index:25;pointer-events:none;overflow:hidden}body.garland-on #garlandLayer{display:block}.garland-wire{position:absolute;left:-2%;right:-2%;top:-22px;height:62px;border-bottom:2px solid rgba(207,215,226,.65);border-radius:0 0 50% 50%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}.bulb{position:absolute;top:31px;width:12px;height:17px;border-radius:50% 50% 45% 45%;background:var(--bulb);box-shadow:0 0 8px 3px color-mix(in srgb,var(--bulb) 55%,transparent),0 0 20px 5px color-mix(in srgb,var(--bulb) 28%,transparent);transform-origin:top center;animation:bulbGlow 1.8s ease-in-out infinite alternate}.bulb:before{content:"";position:absolute;left:4px;top:-4px;width:4px;height:5px;border-radius:2px;background:#aab2bd}.bulb:nth-of-type(2){left:8%;--bulb:#ff596d;animation-delay:.1s}.bulb:nth-of-type(3){left:20%;--bulb:#ffd166;animation-delay:.7s}.bulb:nth-of-type(4){left:32%;--bulb:#65c8ff;animation-delay:.3s}.bulb:nth-of-type(5){left:44%;--bulb:#65df9a;animation-delay:1s}.bulb:nth-of-type(6){left:56%;--bulb:#ff8cc6;animation-delay:.5s}.bulb:nth-of-type(7){left:68%;--bulb:#ffd166;animation-delay:1.2s}.bulb:nth-of-type(8){left:80%;--bulb:#65c8ff;animation-delay:.2s}.bulb:nth-of-type(9){left:92%;--bulb:#ff596d;animation-delay:.9s}@keyframes bulbGlow{from{opacity:.55;filter:brightness(.8);transform:rotate(-3deg)}to{opacity:1;filter:brightness(1.35);transform:rotate(3deg)}}
+    #snowLayer{z-index:26;opacity:.68}#msg{color:var(--muted-ink)}
+    @media(max-width:650px){body{padding:12px}.app-header{margin-bottom:16px}.brand-subtitle{font-size:8px}.header-status{font-size:9px}.account-bar{align-items:flex-start;flex-direction:column;gap:7px}.account-bar select{width:100%;max-width:none}.nav-item{flex:1 1 calc(33.333% - 5px);justify-content:flex-start}.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.effects-row{align-items:flex-start;flex-direction:column}.effect-actions{width:100%}.effect-btn{flex:1;justify-content:center}.control-deck{padding:14px}}
+    @media(prefers-reduced-motion:reduce){.bulb{animation:none}#snowLayer{animation:none}}
+
   </style>
 </head>
 <body data-theme="midnight">
   <div id="snowLayer" aria-hidden="true"></div>
-  <div id="garlandLayer" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
+  <div id="garlandLayer" aria-hidden="true"><div class="garland-wire"></div><span class="bulb red"></span><span class="bulb gold"></span><span class="bulb blue"></span><span class="bulb green"></span><span class="bulb pink"></span><span class="bulb gold"></span><span class="bulb blue"></span><span class="bulb red"></span></div>
+  <header class="app-header">
+    <div class="brand-mark">S<span>•</span></div>
+    <div class="brand-copy"><div class="brand-title">STEAM <em>CONTROL</em></div><div class="brand-subtitle">ПАНЕЛЬ УПРАВЛЕНИЯ АККАУНТАМИ</div></div>
+    <div class="header-status"><i></i> BOT ONLINE</div>
+  </header>
   <h2 id="hello">Загрузка...</h2>
 
   <div id="main" hidden>
-    <select id="accSelect"></select>
+    <div class="account-bar"><div class="account-label">АКТИВНЫЙ АККАУНТ</div><select id="accSelect"></select></div>
 
-    <section class="control-deck">
-      <div class="deck-heading"><div><span class="eyebrow">PERSONALIZATION</span><h3>Твоя атмосфера</h3></div><span class="deck-mark">✳</span></div>
-      <div class="theme-grid" role="group" aria-label="Выбор темы">
-        <button class="theme-chip active" data-theme-choice="midnight" type="button"><i class="swatch midnight-swatch"></i><span>Midnight</span></button>
-        <button class="theme-chip" data-theme-choice="aurora" type="button"><i class="swatch aurora-swatch"></i><span>Aurora</span></button>
-        <button class="theme-chip" data-theme-choice="ocean" type="button"><i class="swatch ocean-swatch"></i><span>Ocean</span></button>
-        <button class="theme-chip" data-theme-choice="rose" type="button"><i class="swatch rose-swatch"></i><span>Sakura</span></button>
-        <button class="theme-chip" data-theme-choice="emerald" type="button"><i class="swatch emerald-swatch"></i><span>Emerald</span></button>
-        <button class="theme-chip" data-theme-choice="newyear" type="button"><i class="swatch newyear-swatch"></i><span>New Year</span></button>
-      </div>
-      <select id="themeSelect" class="visually-hidden" aria-label="Выбрать тему">
-        <option value="midnight">Midnight</option><option value="aurora">Aurora</option><option value="ocean">Ocean</option><option value="rose">Sakura</option><option value="emerald">Emerald</option><option value="newyear">New Year</option>
-      </select>
-      <div class="effects-row">
-        <div class="effects-copy"><span class="eyebrow">LIVE EFFECTS</span><strong>Праздничные эффекты</strong><small>Включай каждый независимо</small></div>
-        <div class="effect-actions"><button id="snowToggle" class="effect-btn" type="button" aria-pressed="false"><span>❄</span> Снег <b>Выкл</b></button><button id="garlandToggle" class="effect-btn" type="button" aria-pressed="false"><span>✦</span> Гирлянда <b>Выкл</b></button></div>
-      </div>
-      <button id="festiveToggle" type="button" hidden aria-hidden="true">Эффекты</button>
-    </section>
 
     <nav class="main-nav" aria-label="Разделы">
       <div class="nav-caption"><span class="eyebrow">WORKSPACE</span><span class="nav-hint">РАЗДЕЛЫ</span></div>
@@ -225,9 +232,10 @@
         <button class="nav-item" data-tab="inventory" type="button"><span>◇</span>Инвентарь</button>
         <button class="nav-item" data-tab="watch" type="button"><span>◎</span>Цены</button>
         <button class="nav-item" data-tab="faceit" type="button"><span>✳</span>Faceit</button>
-        <button class="nav-item" data-tab="accounts" type="button"><span>⚙</span>Аккаунты</button>
+        <button class="nav-item" data-tab="accounts" type="button"><span>♙</span>Аккаунты</button>
+        <button class="nav-item" data-tab="settings" type="button"><span>⚙</span>Настройки</button>
       </div>
-      <select id="sectionSelect" class="visually-hidden" aria-label="Перейти в раздел"><option value="profile">Обзор</option><option value="library">Игры</option><option value="friends">Друзья</option><option value="deals">Скидки</option><option value="inventory">Инвентарь</option><option value="watch">Цены</option><option value="faceit">Faceit</option><option value="accounts">Аккаунты</option></select>
+      <select id="sectionSelect" class="visually-hidden" aria-label="Перейти в раздел"><option value="profile">Обзор</option><option value="library">Игры</option><option value="friends">Друзья</option><option value="deals">Скидки</option><option value="inventory">Инвентарь</option><option value="watch">Цены</option><option value="faceit">Faceit</option><option value="accounts">Аккаунты</option><option value="settings">Настройки</option></select>
     </nav>
 
     <div id="tab-profile"></div>
@@ -296,6 +304,30 @@
       <h3 style="margin-top:20px">Валюта цен</h3>
       <select id="ccSelect"></select>
       <div class="muted">Под ценой в выбранной валюте показывается примерная сумма в рублях по курсу ЦБ РФ.</div>
+    </div>
+
+    <div id="tab-settings" hidden>
+      <div class="settings-intro"><span class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</span><h2>Настройки внешнего вида</h2><p>Настрой оформление и атмосферу интерфейса. Изменения сохраняются автоматически.</p></div>
+      <div class="settings-content">    <section class="control-deck" id="appearanceSettings">
+      <div class="deck-heading"><div><span class="eyebrow">ВЫБЕРИ СТИЛЬ</span><h3>Темы оформления</h3></div><span class="deck-mark">✳</span></div>
+      <div class="theme-grid" role="group" aria-label="Выбор темы">
+        <button class="theme-chip active" data-theme-choice="midnight" type="button"><i class="swatch midnight-swatch"></i><span>Carbon</span></button>
+        <button class="theme-chip" data-theme-choice="aurora" type="button"><i class="swatch aurora-swatch"></i><span>Neon</span></button>
+        <button class="theme-chip" data-theme-choice="ocean" type="button"><i class="swatch ocean-swatch"></i><span>Arctic</span></button>
+        <button class="theme-chip" data-theme-choice="rose" type="button"><i class="swatch rose-swatch"></i><span>Velvet</span></button>
+        <button class="theme-chip" data-theme-choice="emerald" type="button"><i class="swatch emerald-swatch"></i><span>Forest</span></button>
+        <button class="theme-chip" data-theme-choice="newyear" type="button"><i class="swatch newyear-swatch"></i><span>Holiday</span></button>
+      </div>
+      <select id="themeSelect" class="visually-hidden" aria-label="Выбрать тему">
+        <option value="midnight">Midnight</option><option value="aurora">Aurora</option><option value="ocean">Ocean</option><option value="rose">Sakura</option><option value="emerald">Emerald</option><option value="newyear">New Year</option>
+      </select>
+      <div class="effects-row">
+        <div class="effects-copy"><span class="eyebrow">LIVE EFFECTS</span><strong>Праздничные эффекты</strong><small>Снег и гирлянда работают отдельно</small></div>
+        <div class="effect-actions"><button id="snowToggle" class="effect-btn" type="button" aria-pressed="false"><span>❄</span> Снег <b>Выкл</b></button><button id="garlandToggle" class="effect-btn" type="button" aria-pressed="false"><span>✦</span> Гирлянда <b>Выкл</b></button></div>
+      </div>
+      <button id="festiveToggle" type="button" hidden aria-hidden="true">Эффекты</button>
+    </section>
+      </div>
     </div>
   </div>
 
@@ -423,7 +455,7 @@
     garlandToggle.onclick = () => setEffect("garland", !document.body.classList.contains("garland-on"));
 
     // ---------- Вкладки ----------
-    const TABS = ["profile", "library", "friends", "deals", "inventory", "watch", "faceit", "accounts"];
+    const TABS = ["profile", "library", "friends", "deals", "inventory", "watch", "faceit", "accounts", "settings"];
     function showTab(name) {
       if (!TABS.includes(name)) name = "profile";
       for (const t of TABS) {
