@@ -92,6 +92,7 @@
       <button class="tab" data-tab="friends">Друзья</button>
       <button class="tab" data-tab="deals">Скидки</button>
       <button class="tab" data-tab="inventory">Инвентарь</button>
+      <button class="tab" data-tab="watch">Слежка</button>
       <button class="tab" data-tab="accounts">Аккаунты</button>
     </div>
 
@@ -123,10 +124,27 @@
 
     <div id="tab-inventory" hidden>
       <div id="invSummary" class="card"></div>
+      <div id="invHistory" class="card" hidden></div>
+      <div id="invSettings" class="card" hidden></div>
       <input type="text" id="invSearch" placeholder="Поиск по предметам">
       <div id="invList"></div>
       <button id="invMore" hidden>Показать ещё</button>
       <button id="invRefresh" style="margin-top:10px">Обновить инвентарь</button>
+    </div>
+
+    <div id="tab-watch" hidden>
+      <div class="card">
+        <h3>Следить за ценой</h3>
+        <input type="text" id="watchName" placeholder="Название, как на площадке Steam">
+        <div class="muted" style="margin-bottom:8px">Например: AK-47 | Redline (Field-Tested). Или нажми на предмет во вкладке «Инвентарь».</div>
+        <select id="watchDir">
+          <option value="below">Сообщить, когда цена станет ниже</option>
+          <option value="above">Сообщить, когда цена станет выше</option>
+        </select>
+        <input type="text" id="watchTarget" inputmode="decimal" placeholder="Цена в твоей валюте">
+        <button id="watchAdd">Следить</button>
+      </div>
+      <div id="watchBox"></div>
     </div>
 
     <div id="tab-accounts" hidden>
@@ -235,7 +253,7 @@
     }
 
     // ---------- Вкладки ----------
-    const TABS = ["profile", "library", "friends", "deals", "inventory", "accounts"];
+    const TABS = ["profile", "library", "friends", "deals", "inventory", "watch", "accounts"];
     function showTab(name) {
       for (const t of TABS) {
         document.getElementById("tab-" + t).hidden = t !== name;
@@ -256,6 +274,12 @@
         if (!invState.busy && (!invState.data || invState.key !== key)) {
           invState.key = key;
           loadInventory(false);
+        }
+      }
+      if (name === "watch") {
+        if (!watchState.busy && (!watchState.data || watchState.key !== state.cc)) {
+          watchState.key = state.cc;
+          loadWatch();
         }
       }
     }
@@ -984,6 +1008,10 @@
       const row = el("div", "game");
       if (it[4]) row.style.borderLeft = "3px solid #" + it[4];
       row.style.paddingLeft = "8px";
+      if (it[5] !== -2) {
+        row.style.cursor = "pointer";
+        row.onclick = () => prefillWatch(it[0], it[5]);
+      }
 
       const img = el("img");
       img.loading = "lazy";
@@ -1017,6 +1045,8 @@
     function renderInventory(resetShown) {
       if (resetShown) invState.shown = INV_PAGE;
       renderInvSummary();
+      renderInvHistory();
+      renderInvSettings();
 
       const list = document.getElementById("invList");
       const more = document.getElementById("invMore");
@@ -1143,6 +1173,282 @@
       loadInventory(true);
     };
 
+    // ---------- Инвентарь: динамика и уведомления ----------
+    function sparkline(values) {
+      const NS = "http://www.w3.org/2000/svg";
+      const W = 300, H = 60, pad = 4;
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      svg.setAttribute("width", "100%");
+      svg.setAttribute("height", "60");
+      svg.setAttribute("preserveAspectRatio", "none");
+
+      const min = Math.min(...values), max = Math.max(...values);
+      const span = max - min || 1;
+      const step = values.length > 1 ? (W - 2 * pad) / (values.length - 1) : 0;
+      const pts = values.map((v, i) =>
+        (pad + i * step).toFixed(1) + "," + (H - pad - ((v - min) / span) * (H - 2 * pad)).toFixed(1)
+      ).join(" ");
+
+      const line = document.createElementNS(NS, "polyline");
+      line.setAttribute("points", pts);
+      line.setAttribute("fill", "none");
+      line.setAttribute("stroke-width", "2");
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+      line.style.stroke = "var(--tg-theme-button-color, #2481cc)";
+      svg.appendChild(line);
+      return svg;
+    }
+
+    function renderInvHistory() {
+      const box = document.getElementById("invHistory");
+      box.innerHTML = "";
+      const d = invState.data;
+      box.hidden = !(d && !d.private && d.items && d.items.length);
+      if (box.hidden) return;
+
+      box.appendChild(el("h3", "", "Динамика стоимости"));
+      const hist = d.history || [];
+      if (hist.length < 2) {
+        box.appendChild(el("div", "muted",
+          "История только начинается. Стоимость записывается, когда в инвентаре загружены все цены, " +
+          "и раз в день, если включены уведомления ниже. Для графика нужно хотя бы два дня."));
+        return;
+      }
+
+      box.appendChild(sparkline(hist.map((p) => p[1])));
+
+      const DAY = 86400000;
+      const t = (p) => Date.parse(p[0] + "T00:00:00Z");
+      const last = hist[hist.length - 1];
+      // Сравниваем с точкой недельной давности, а если истории меньше недели, с самой первой
+      let base = hist[0];
+      for (const p of hist) if (t(p) <= t(last) - 7 * DAY) base = p;
+      const days = Math.round((t(last) - t(base)) / DAY);
+
+      const pct = base[1] > 0 ? ((last[1] - base[1]) / base[1]) * 100 : 0;
+      const diff = (last[1] - base[1]) * d.cur_per_usd;
+      const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
+      const line = el("div", "name",
+        "За " + days + " дн.: " + sign + Math.abs(pct).toFixed(1) + "% (" + sign + moneyAuto(Math.abs(diff), d.currency) + ")");
+      line.style.color = diff > 0 ? "#2e9d4f" : diff < 0 ? "#c0392b" : "";
+      line.style.marginTop = "6px";
+      box.appendChild(line);
+      box.appendChild(el("div", "muted", "Точек в истории: " + hist.length + ", с " + hist[0][0] + "."));
+    }
+
+    async function saveInvSettings(on, th) {
+      try {
+        await api("/api/settings", { notify_inv: on, inv_threshold: th });
+        invState.data.settings = { notify_inv: on, inv_threshold: th };
+        msg.textContent = on
+          ? "Сводка включена: бот напишет, если стоимость изменится на " + th + "% и больше."
+          : "Сводка выключена.";
+      } catch (e) {
+        msg.textContent = "Не удалось сохранить настройки.";
+      }
+    }
+
+    function renderInvSettings() {
+      const box = document.getElementById("invSettings");
+      box.innerHTML = "";
+      const d = invState.data;
+      const s = d && !d.private && d.items && d.items.length ? d.settings : null;
+      box.hidden = !s;
+      if (!s) return;
+
+      const line = el("label", "row");
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = s.notify_inv;
+      cb.style.width = "22px";
+      cb.style.height = "22px";
+      line.appendChild(cb);
+      line.appendChild(el("span", "grow", "Раз в день сообщать, если стоимость инвентаря заметно изменилась"));
+      box.appendChild(line);
+
+      const lbl = el("div", "muted", "Порог изменения:");
+      lbl.style.margin = "10px 0 6px";
+      box.appendChild(lbl);
+
+      const sel = el("select");
+      const opts = [3, 5, 10, 20];
+      if (!opts.includes(s.inv_threshold)) opts.push(s.inv_threshold);
+      opts.sort((a, b) => a - b);
+      for (const n of opts) {
+        const o = el("option", "", "от " + n + "%");
+        o.value = n;
+        sel.appendChild(o);
+      }
+      sel.value = s.inv_threshold;
+      box.appendChild(sel);
+
+      cb.onchange = async () => {
+        if (cb.checked) {
+          const allowed = await askWrite();
+          if (!allowed) {
+            cb.checked = false;
+            msg.textContent = "Без разрешения бот не сможет присылать сообщения.";
+            return;
+          }
+        }
+        saveInvSettings(cb.checked, Number(sel.value));
+      };
+      sel.onchange = () => saveInvSettings(cb.checked, Number(sel.value));
+    }
+
+    // Запрос разрешения писать пользователю (нужен для уведомлений)
+    function askWrite() {
+      return new Promise((resolve) => {
+        if (!tg.requestWriteAccess) return resolve(true);
+        try {
+          tg.requestWriteAccess((ok) => resolve(!!ok));
+        } catch (e) {
+          resolve(true);
+        }
+      });
+    }
+
+    // ---------- Слежка за ценами ----------
+    const watchState = { data: null, busy: false, error: "", key: null };
+
+    function prefillWatch(name, usdCents) {
+      document.getElementById("watchName").value = name;
+      const rate = invState.data ? invState.data.cur_per_usd : 1;
+      const input = document.getElementById("watchTarget");
+      if (usdCents > 0) {
+        // Предлагаем цель на 10% ниже текущей цены
+        const v = (usdCents / 100) * rate * 0.9;
+        input.value = v >= 100 ? String(Math.round(v)) : v.toFixed(2);
+      } else {
+        input.value = "";
+      }
+      document.getElementById("watchDir").value = "below";
+      showTab("watch");
+    }
+
+    function renderWatch() {
+      const d = watchState.data;
+      const box = document.getElementById("watchBox");
+      box.innerHTML = "";
+
+      if (d) {
+        document.getElementById("watchTarget").placeholder = "Цена в " + d.currency;
+      }
+      if (watchState.busy) {
+        box.appendChild(el("p", "muted", "Загружаю..."));
+        return;
+      }
+      if (watchState.error) {
+        box.appendChild(el("p", "muted", "Не удалось загрузить список. Попробуй позже."));
+        return;
+      }
+      if (!d) return;
+      if (!d.items.length) {
+        box.appendChild(el("p", "muted", "Пока ничего не отслеживается. Добавь предмет выше, бот напишет, когда цена достигнет цели."));
+        return;
+      }
+
+      box.appendChild(el("div", "muted", "Отслеживается: " + d.items.length + " из " + d.max + ". Цены обновляются раз в час."));
+      for (const it of d.items) {
+        // it = [название, цель в центах США, направление, цена в центах США | -1 | null]
+        const row = el("div", "card row");
+
+        const mid = el("div", "grow");
+        mid.appendChild(el("div", "name", it[0]));
+        const goal = (it[2] === "above" ? "когда выше " : "когда ниже ") +
+          moneyAuto(it[1] * d.cur_per_usd, d.currency);
+        mid.appendChild(el("div", "muted", "Сообщить, " + goal));
+        row.appendChild(mid);
+
+        const right = el("div", "hrs");
+        right.style.textAlign = "right";
+        const p = it[3];
+        if (p === null) {
+          right.textContent = "цена загружается";
+        } else if (p === -1) {
+          right.textContent = "нет предложений";
+        } else {
+          right.appendChild(el("div", "name", moneyAuto(p * d.cur_per_usd, d.currency)));
+          if (d.rub_per_usd && d.currency !== "RUB") {
+            right.appendChild(el("div", "muted",
+              "≈ " + Math.round((p / 100) * d.rub_per_usd).toLocaleString("ru-RU") + " ₽"));
+          }
+        }
+        row.appendChild(right);
+
+        const del = el("button", "small", "×");
+        del.onclick = async () => {
+          try {
+            await api("/api/watch/remove", { name: it[0] });
+            await loadWatch();
+          } catch (e) {
+            msg.textContent = "Не удалось удалить.";
+          }
+        };
+        row.appendChild(del);
+        box.appendChild(row);
+      }
+    }
+
+    async function loadWatch() {
+      if (watchState.busy) return;
+      watchState.busy = true;
+      watchState.error = "";
+      renderWatch();
+      try {
+        watchState.data = await api("/api/watch");
+      } catch (e) {
+        watchState.data = null;
+        watchState.error = e.message || "error";
+      }
+      watchState.busy = false;
+      renderWatch();
+    }
+
+    document.getElementById("watchAdd").onclick = async () => {
+      const name = document.getElementById("watchName").value.trim();
+      const v = parseFloat(String(document.getElementById("watchTarget").value).replace(",", "."));
+      const dir = document.getElementById("watchDir").value;
+      const d = watchState.data;
+
+      if (!name || !(v > 0)) {
+        msg.textContent = "Укажи название предмета и целевую цену.";
+        return;
+      }
+      if (!d) {
+        msg.textContent = "Подожди, пока загрузится список, и попробуй снова.";
+        return;
+      }
+
+      const btn = document.getElementById("watchAdd");
+      btn.disabled = true;
+      msg.textContent = "Проверяю предмет...";
+
+      // Для первого предмета просим разрешение, чтобы бот мог писать
+      if (!d.items.length) {
+        const allowed = await askWrite();
+        if (!allowed) msg.textContent = "Без разрешения бот не сможет присылать уведомления. Предмет всё равно добавлю.";
+      }
+
+      try {
+        const usd = Math.round((v / d.cur_per_usd) * 100);
+        await api("/api/watch/add", { name, target: usd, dir });
+        msg.textContent = "Готово, слежу за ценой.";
+        document.getElementById("watchName").value = "";
+        document.getElementById("watchTarget").value = "";
+        await loadWatch();
+      } catch (e) {
+        const texts = {
+          not_found: "Предмет не найден. Название должно быть точно таким же, как на торговой площадке Steam, например: AK-47 | Redline (Field-Tested).",
+          limit: "Достигнут лимит отслеживаемых предметов. Удали что-нибудь из списка.",
+          rate_limited: "Steam просит подождать. Попробуй через минуту.",
+        };
+        msg.textContent = texts[e.message] || "Не удалось добавить предмет. Попробуй позже.";
+      }
+      btn.disabled = false;
+    };
+
     // ---------- Аккаунты ----------
     function renderAccounts() {
       const list = document.getElementById("accounts");
@@ -1221,6 +1527,8 @@
       dealsState.key = null;
       renderProfile();
       invReset();
+      watchState.data = null;
+      watchState.key = null;
     };
 
     // ---------- Загрузка данных ----------
