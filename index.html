@@ -91,6 +91,7 @@
       <button class="tab" data-tab="library">Библиотека</button>
       <button class="tab" data-tab="friends">Друзья</button>
       <button class="tab" data-tab="deals">Скидки</button>
+      <button class="tab" data-tab="inventory">Инвентарь</button>
       <button class="tab" data-tab="accounts">Аккаунты</button>
     </div>
 
@@ -118,6 +119,14 @@
       <div id="dealsSettings" class="card" hidden></div>
       <div id="dealsBox"></div>
       <button id="dealsRefresh">Обновить цены</button>
+    </div>
+
+    <div id="tab-inventory" hidden>
+      <div id="invSummary" class="card"></div>
+      <input type="text" id="invSearch" placeholder="Поиск по предметам">
+      <div id="invList"></div>
+      <button id="invMore" hidden>Показать ещё</button>
+      <button id="invRefresh" style="margin-top:10px">Обновить инвентарь</button>
     </div>
 
     <div id="tab-accounts" hidden>
@@ -226,7 +235,7 @@
     }
 
     // ---------- Вкладки ----------
-    const TABS = ["profile", "library", "friends", "deals", "accounts"];
+    const TABS = ["profile", "library", "friends", "deals", "inventory", "accounts"];
     function showTab(name) {
       for (const t of TABS) {
         document.getElementById("tab-" + t).hidden = t !== name;
@@ -240,6 +249,13 @@
         if (!dealsState.busy && (!dealsState.data || dealsState.key !== key)) {
           dealsState.key = key;
           loadDeals(false);
+        }
+      }
+      if (name === "inventory") {
+        const key = state.current + "|" + state.cc;
+        if (!invState.busy && (!invState.data || invState.key !== key)) {
+          invState.key = key;
+          loadInventory(false);
         }
       }
     }
@@ -851,6 +867,282 @@
 
     document.getElementById("dealsRefresh").onclick = () => loadDeals(true);
 
+    // ---------- Инвентарь CS2 ----------
+    const invState = {
+      data: null, busy: false, key: null, error: "",
+      scan: null, scanMsg: "", scanning: false, scanToken: 0,
+      shown: 40,
+    };
+    const INV_PAGE = 40;
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    // Сумма: без копеек для крупных значений
+    function moneyAuto(cents, cur) {
+      return money(cents, cur, Math.abs(cents) >= 10000 ? 0 : 2);
+    }
+
+    // Цена предмета в центах США -> строки для показа
+    function invPriceLines(usdCents, d) {
+      const lines = [moneyAuto(usdCents * d.cur_per_usd, d.currency)];
+      if (d.rub_per_usd && d.currency !== "RUB") {
+        lines.push("≈ " + Math.round((usdCents / 100) * d.rub_per_usd).toLocaleString("ru-RU") + " ₽");
+      }
+      return lines;
+    }
+
+    function invTotals(d) {
+      let cents = 0, priced = 0, pending = 0, noOffers = 0, unsellable = 0;
+      for (const it of d.items) {
+        const p = it[5];
+        if (p === -2) unsellable += it[1];
+        else if (p === null) pending++;
+        else if (p === -1) noOffers += it[1];
+        else { cents += p * it[1]; priced++; }
+      }
+      return { cents, priced, pending, noOffers, unsellable };
+    }
+
+    function invErrorText(code) {
+      if (code === "rate_limited") {
+        return "Steam временно ограничил запросы инвентаря. Подожди пару минут и нажми «Обновить инвентарь».";
+      }
+      return "Не удалось загрузить инвентарь. Попробуй позже.";
+    }
+
+    function renderInvSummary() {
+      const box = document.getElementById("invSummary");
+      box.innerHTML = "";
+      const d = invState.data;
+
+      if (!state.current) {
+        box.appendChild(el("div", "", "Сначала привяжи аккаунт Steam во вкладке «Аккаунты»."));
+        return;
+      }
+      if (invState.busy) {
+        box.appendChild(el("div", "muted", "Загружаю инвентарь..."));
+        return;
+      }
+      if (invState.error) {
+        box.appendChild(el("div", "", invErrorText(invState.error)));
+        return;
+      }
+      if (!d) return;
+      if (d.private) {
+        box.appendChild(el("div", "", "Инвентарь закрыт. Открой его: Steam → Профиль → Редактировать профиль → Приватность → Инвентарь = «Открытый». Потом нажми «Обновить инвентарь»."));
+        return;
+      }
+      if (!d.items.length) {
+        box.appendChild(el("div", "", "В инвентаре CS2 нет предметов."));
+        return;
+      }
+
+      const t = invTotals(d);
+      box.appendChild(el("div", "muted", "Предметов: " + d.total + " (разных: " + d.unique + ")"));
+
+      const val = el("div", "name", moneyAuto(t.cents * d.cur_per_usd, d.currency));
+      val.style.fontSize = "26px";
+      val.style.margin = "4px 0 0";
+      box.appendChild(val);
+      if (d.rub_per_usd && d.currency !== "RUB") {
+        box.appendChild(el("div", "muted",
+          "≈ " + Math.round((t.cents / 100) * d.rub_per_usd).toLocaleString("ru-RU") + " ₽"));
+      }
+
+      if (invState.scanning && invState.scan) {
+        const s = invState.scan;
+        const done = s.total - s.remaining;
+        const line = el("div", "muted", "Загружаю цены: " + done + " из " + s.total +
+          (s.limited ? " (Steam просит подождать, продолжу автоматически)" : ""));
+        line.style.marginTop = "8px";
+        box.appendChild(line);
+        const bar = el("div", "bar");
+        const fill = el("div");
+        fill.style.width = (s.total ? Math.round((done / s.total) * 100) : 100) + "%";
+        bar.appendChild(fill);
+        box.appendChild(bar);
+      } else if (invState.scanMsg) {
+        const line = el("div", "muted", invState.scanMsg);
+        line.style.marginTop = "8px";
+        box.appendChild(line);
+      }
+
+      const note = el("div", "muted",
+        "Цены торговой площадки Steam, по самому дешёвому предложению. Это не деньги, которые можно вывести: на сторонних площадках скины обычно стоят дешевле.");
+      note.style.marginTop = "8px";
+      box.appendChild(note);
+      if (t.noOffers || t.unsellable) {
+        const extra = [];
+        if (t.noOffers) extra.push("без предложений на площадке: " + t.noOffers);
+        if (t.unsellable) extra.push("нельзя продать: " + t.unsellable);
+        box.appendChild(el("div", "muted", "В сумму не входят предметы " + extra.join(", ") + "."));
+      }
+    }
+
+    function invItemRow(it, d) {
+      // it = [название, количество, icon, можно продать, цвет, цена в центах США | null | -1 | -2]
+      const row = el("div", "game");
+      if (it[4]) row.style.borderLeft = "3px solid #" + it[4];
+      row.style.paddingLeft = "8px";
+
+      const img = el("img");
+      img.loading = "lazy";
+      img.style.width = "64px";
+      img.style.height = "48px";
+      img.style.objectFit = "contain";
+      if (it[2]) img.src = "https://community.cloudflare.steamstatic.com/economy/image/" + it[2] + "/128fx128f";
+      img.onerror = () => { img.style.visibility = "hidden"; };
+      row.appendChild(img);
+
+      const mid = el("div", "grow");
+      mid.style.flex = "1";
+      mid.style.minWidth = "0";
+      mid.appendChild(el("div", "name", it[0]));
+      const p = it[5];
+      let sub = "×" + it[1];
+      if (p > 0 && it[1] > 1) sub += " · по " + invPriceLines(p, d)[0];
+      mid.appendChild(el("div", "muted", sub));
+      row.appendChild(mid);
+
+      const right = el("div", "hrs");
+      right.style.textAlign = "right";
+      if (p === -2) right.textContent = "нельзя продать";
+      else if (p === null) right.textContent = "цена загружается";
+      else if (p === -1) right.textContent = "нет предложений";
+      else for (const line of invPriceLines(p * it[1], d)) right.appendChild(el("div", "", line));
+      row.appendChild(right);
+      return row;
+    }
+
+    function renderInventory(resetShown) {
+      if (resetShown) invState.shown = INV_PAGE;
+      renderInvSummary();
+
+      const list = document.getElementById("invList");
+      const more = document.getElementById("invMore");
+      list.innerHTML = "";
+      more.hidden = true;
+
+      const d = invState.data;
+      if (!d || d.private || !d.items.length) return;
+
+      const q = document.getElementById("invSearch").value.trim().toLowerCase();
+      let items = d.items.slice();
+      if (q) items = items.filter((i) => i[0].toLowerCase().includes(q));
+
+      // Сначала дорогие: по стоимости всех копий; без цены в конец
+      const worth = (i) => (i[5] > 0 ? i[5] * i[1] : -1);
+      items.sort((a, b) => worth(b) - worth(a) || a[0].localeCompare(b[0]));
+
+      list.appendChild(el("div", "muted", "Найдено: " + items.length));
+      for (const it of items.slice(0, invState.shown)) list.appendChild(invItemRow(it, d));
+      if (items.length > invState.shown) more.hidden = false;
+    }
+
+    async function loadInventory(refresh) {
+      if (invState.busy) return;
+      invState.scanToken++;
+      invState.scanning = false;
+      invState.scanMsg = "";
+      invState.error = "";
+
+      if (!state.current) {
+        invState.data = null;
+        renderInventory(true);
+        return;
+      }
+      const id = state.current;
+      invState.busy = true;
+      renderInvSummary();
+      try {
+        invState.data = await api("/api/inventory", { steam_id: id, refresh: !!refresh });
+      } catch (e) {
+        invState.data = null;
+        invState.error = e.message || "error";
+      }
+      invState.busy = false;
+      renderInventory(true);
+      if (invState.data && !invState.data.private && invState.data.items.length && id === state.current) {
+        startInvScan(id);
+      }
+    }
+
+    // Цены предметов грузятся порциями: у Steam жёсткий лимит на частоту запросов
+    async function startInvScan(id) {
+      const token = ++invState.scanToken;
+      invState.scanning = true;
+      invState.scan = null;
+      invState.scanMsg = "";
+      let guard = 0;
+      let limitedTimes = 0;
+      try {
+        while (guard++ < 200 && token === invState.scanToken) {
+          const d = await api("/api/inventory/prices", { steam_id: id });
+          if (token !== invState.scanToken) return;
+          if (d.private) break;
+          invState.scan = d;
+          renderInvSummary();
+          if (d.remaining <= 0) break;
+
+          // Каждые три порции обновляем список, чтобы цены появлялись по ходу
+          if (guard % 3 === 0) {
+            try {
+              const fresh = await api("/api/inventory", { steam_id: id });
+              if (token !== invState.scanToken) return;
+              invState.data = fresh;
+              renderInventory(false);
+            } catch (e) {}
+          }
+
+          if (d.limited) {
+            limitedTimes++;
+            if (limitedTimes > 6) {
+              invState.scanMsg = "Steam ограничивает запросы цен. Нажми «Обновить инвентарь» через несколько минут, загрузка продолжится.";
+              break;
+            }
+          }
+          await sleep(d.limited ? 30000 : 12000);
+        }
+      } catch (e) {
+        if (token === invState.scanToken) invState.scanMsg = "Не удалось получить цены. Попробуй позже.";
+      }
+      if (token !== invState.scanToken) return;
+      invState.scanning = false;
+      try {
+        invState.data = await api("/api/inventory", { steam_id: id });
+      } catch (e) {}
+      renderInventory(false);
+    }
+
+    // Сбрасывает данные при смене аккаунта или валюты
+    function invReset() {
+      invState.scanToken++;
+      invState.scanning = false;
+      invState.busy = false;
+      invState.data = null;
+      invState.key = null;
+      invState.error = "";
+      invState.shown = INV_PAGE;
+      if (!document.getElementById("tab-inventory").hidden) {
+        invState.key = state.current + "|" + state.cc;
+        loadInventory(false);
+      }
+    }
+
+    let invSearchTimer;
+    document.getElementById("invSearch").oninput = () => {
+      clearTimeout(invSearchTimer);
+      invSearchTimer = setTimeout(() => renderInventory(true), 250);
+    };
+    document.getElementById("invMore").onclick = () => {
+      invState.shown += INV_PAGE;
+      renderInventory(false);
+    };
+    document.getElementById("invRefresh").onclick = () => {
+      invState.busy = false;
+      loadInventory(true);
+    };
+
     // ---------- Аккаунты ----------
     function renderAccounts() {
       const list = document.getElementById("accounts");
@@ -928,6 +1220,7 @@
       dealsState.data = null;
       dealsState.key = null;
       renderProfile();
+      invReset();
     };
 
     // ---------- Загрузка данных ----------
@@ -981,6 +1274,8 @@
         startFriends(false);
       }
 
+      if (state.current !== before) invReset();
+
       if (state.current !== before || !state.lib) {
         await loadLibrary(false);
       }
@@ -989,6 +1284,7 @@
     document.getElementById("accSelect").onchange = async (e) => {
       state.current = e.target.value;
       try { localStorage.setItem("steam_id", state.current); } catch (err) {}
+      invReset();
       await loadLibrary(false);
     };
 
