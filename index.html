@@ -26,11 +26,12 @@
       color: var(--tg-theme-text-color, #000);
       margin-bottom: 10px;
     }
-    .tabs { display: flex; gap: 6px; margin: 10px 0 14px; }
+    .tabs { display: flex; gap: 4px; margin: 10px 0 14px; overflow-x: auto; }
     .tab {
-      flex: 1;
-      padding: 10px 2px;
+      flex: 1 0 auto;
+      padding: 10px 8px;
       font-size: 13px;
+      white-space: nowrap;
       background: var(--tg-theme-secondary-bg-color, #f0f0f0);
       color: var(--tg-theme-text-color, #000);
     }
@@ -47,6 +48,7 @@
       background: var(--tg-theme-button-color, #2481cc);
       color: var(--tg-theme-button-text-color, #fff);
     }
+    button:disabled { opacity: 0.6; }
     button.small { padding: 6px 10px; font-size: 13px; background: #c0392b; color: #fff; }
     .card {
       padding: 12px;
@@ -76,8 +78,6 @@
     .bar div { height: 100%; border-radius: 2px; background: var(--tg-theme-button-color, #2481cc); }
     #actions { display: flex; gap: 8px; margin-top: 12px; }
     #msg { margin-top: 12px; opacity: 0.8; }
-    .tabs { overflow-x: auto; gap: 4px; }
-    .tab { flex: 1 0 auto; padding: 10px 8px; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -113,17 +113,23 @@
       <div id="friendsList"></div>
       <button id="friendsRefresh">Обновить друзей</button>
     </div>
+
     <div id="tab-deals" hidden>
       <div id="dealsSettings" class="card" hidden></div>
       <div id="dealsBox"></div>
       <button id="dealsRefresh">Обновить цены</button>
     </div>
+
     <div id="tab-accounts" hidden>
       <div id="accounts"></div>
       <div id="actions">
         <button id="linkBtn">Привязать Steam</button>
         <button id="refreshBtn">Обновить</button>
       </div>
+
+      <h3 style="margin-top:20px">Валюта цен</h3>
+      <select id="ccSelect"></select>
+      <div class="muted">Под ценой в выбранной валюте показывается примерная сумма в рублях по курсу ЦБ РФ.</div>
     </div>
   </div>
 
@@ -139,6 +145,7 @@
     const state = {
       accounts: [],
       current: null,
+      cc: "us",
       lib: null,
       shown: 50,
       // друзья
@@ -152,6 +159,19 @@
       counts: {},
     };
     const PAGE_SIZE = 50;
+
+    const CC_LABELS = {
+      ru: "Рубли (RUB)",
+      us: "Доллары США (USD)",
+      de: "Евро (EUR)",
+      gb: "Фунты стерлингов (GBP)",
+      se: "Шведские кроны (SEK)",
+      pl: "Злотые (PLN)",
+      kz: "Тенге (KZT)",
+      ua: "Гривны (UAH)",
+      cz: "Чешские кроны (CZK)",
+      ca: "Канадские доллары (CAD)",
+    };
 
     const hello = document.getElementById("hello");
     const msg = document.getElementById("msg");
@@ -176,6 +196,24 @@
       return img;
     }
 
+    // Сумма в валюте. cents = число в сотых долях
+    function money(cents, cur, digits) {
+      const d = digits || 0;
+      try {
+        return (cents / 100).toLocaleString("ru-RU", {
+          style: "currency", currency: cur,
+          minimumFractionDigits: d, maximumFractionDigits: d,
+        });
+      } catch (e) {
+        return (cents / 100).toFixed(d) + " " + cur;
+      }
+    }
+
+    // Примерная сумма в рублях
+    function rub(cents, rate) {
+      return "≈ " + Math.round((cents / 100) * rate).toLocaleString("ru-RU") + " ₽";
+    }
+
     async function api(path, extra) {
       const res = await fetch(API_URL + path, {
         method: "POST",
@@ -196,10 +234,121 @@
       document.querySelectorAll(".tab").forEach((b) =>
         b.classList.toggle("active", b.dataset.tab === name)
       );
+      // При первом открытии «Скидок» (или смене аккаунтов/валюты) загружаем данные
+      if (name === "deals") {
+        const key = state.accounts.map((a) => a.steam_id).join(",") + "|" + state.cc;
+        if (!dealsState.busy && (!dealsState.data || dealsState.key !== key)) {
+          dealsState.key = key;
+          loadDeals(false);
+        }
+      }
     }
     document.querySelectorAll(".tab").forEach((b) => {
       b.onclick = () => showTab(b.dataset.tab);
     });
+
+    // ---------- Стоимость библиотеки ----------
+    const valueMap = {};
+    let valueBusy = false;
+    let valueStatus = "";
+
+    function valueLine(label, cents, v, digits) {
+      const r = el("div", "row");
+      r.style.justifyContent = "space-between";
+      r.style.padding = "3px 0";
+      r.appendChild(el("div", "", label));
+      const right = el("div");
+      right.style.textAlign = "right";
+      right.appendChild(el("div", "name", money(cents, v.currency, digits)));
+      if (v.rub_rate && v.currency !== "RUB") {
+        right.appendChild(el("div", "muted", rub(cents, v.rub_rate)));
+      }
+      r.appendChild(right);
+      return r;
+    }
+
+    function buildValueCard() {
+      const card = el("div", "card");
+      card.id = "valueCard";
+      card.appendChild(el("h3", "", "Стоимость библиотеки"));
+
+      const v = valueMap[state.current];
+      if (v) {
+        const hrs = state.lib ? state.lib.total_minutes / 60 : 0;
+        const perHour = hrs > 0 ? v.sum_now / hrs : 0;
+        card.appendChild(valueLine("По текущим ценам", v.sum_now, v));
+        card.appendChild(valueLine("Без скидок", v.sum_base, v));
+        card.appendChild(valueLine("Лежит нетронутым", v.sum_unplayed, v));
+        card.appendChild(valueLine("Цена часа игры", perHour, v, 2));
+
+        if (v.top.length) {
+          const t = el("div", "muted", "Самые дорогие:");
+          t.style.marginTop = "8px";
+          card.appendChild(t);
+          for (const g of v.top) {
+            const r = el("div", "row");
+            r.style.justifyContent = "space-between";
+            r.style.padding = "2px 0";
+            const n = el("div", "name", g[1]);
+            n.style.flex = "1";
+            n.style.minWidth = "0";
+            r.appendChild(n);
+            const right = el("div");
+            right.style.textAlign = "right";
+            right.appendChild(el("div", "hrs", money(g[2], v.currency)));
+            if (v.rub_rate && v.currency !== "RUB") {
+              right.appendChild(el("div", "muted", rub(g[2], v.rub_rate)));
+            }
+            r.appendChild(right);
+            card.appendChild(r);
+          }
+        }
+        const note = el("div", "muted",
+          "Считается по сегодняшним ценам магазина (" + v.currency + "), а не по тому, сколько ты заплатил. " +
+          "Учтено игр с ценой: " + v.priced + " из " + v.total + ". Валюту можно сменить во вкладке «Аккаунты».");
+        note.style.marginTop = "8px";
+        card.appendChild(note);
+      } else {
+        if (valueStatus) card.appendChild(el("p", "muted", valueStatus));
+        const btn = el("button", "", valueBusy ? "Считаю..." : "Посчитать стоимость");
+        btn.disabled = valueBusy;
+        btn.onclick = computeValue;
+        card.appendChild(btn);
+      }
+      return card;
+    }
+
+    // Обновляет карточку на месте, не трогая остальной профиль
+    function refreshValueCard() {
+      const old = document.getElementById("valueCard");
+      if (old) old.replaceWith(buildValueCard());
+    }
+
+    async function computeValue() {
+      if (valueBusy || !state.current) return;
+      const id = state.current;
+      valueBusy = true;
+      valueStatus = "Запрашиваю цены в магазине...";
+      refreshValueCard();
+      try {
+        let guard = 0;
+        while (guard++ < 30) {
+          const d = await api("/api/value", { steam_id: id });
+          if (d.private) { valueStatus = "Профиль закрыт, посчитать нельзя."; break; }
+          if (d.done) { valueMap[id] = d; valueStatus = ""; break; }
+          if (d.failed) {
+            valueStatus = "Магазин Steam ограничил запросы. Подожди несколько минут и нажми снова, расчёт продолжится.";
+            break;
+          }
+          valueStatus = "Проверено цен: " + (d.total - d.remaining) + " из " + d.total;
+          refreshValueCard();
+        }
+      } catch (e) {
+        valueStatus = "Не удалось посчитать. Попробуй позже.";
+      }
+      valueBusy = false;
+      refreshValueCard();
+    }
 
     // ---------- Профиль ----------
     function renderProfile() {
@@ -225,6 +374,8 @@
       hi.appendChild(el("div", "muted", lib.account.steam_id));
       head.appendChild(hi);
       box.appendChild(head);
+
+      box.appendChild(buildValueCard());
 
       const stats = el("div", "stats");
       const items = [
@@ -500,7 +651,6 @@
       }
       state.scanning = false;
       renderFriendsStatus();
-      // данные обновились, пересчитываем значки в библиотеке
       state.counts = {};
       renderLibrary(false);
     }
@@ -541,115 +691,6 @@
       }
       msg.textContent = "";
       startFriends(true);
-    };
-    // ---------- Стоимость библиотеки ----------
-    const valueMap = {};
-    let valueBusy = false;
-    let valueStatus = "";
-
-    function money(cents, cur, digits) {
-      const d = digits || 0;
-      try {
-        return (cents / 100).toLocaleString("ru-RU", {
-          style: "currency", currency: cur,
-          minimumFractionDigits: d, maximumFractionDigits: d,
-        });
-      } catch (e) {
-        return (cents / 100).toFixed(d) + " " + cur;
-      }
-    }
-
-    function renderValueBox() {
-      const box = document.getElementById("tab-profile");
-      const old = document.getElementById("valueCard");
-      if (old) old.remove();
-      if (!state.lib || state.lib.private || !state.current) return;
-
-      const card = el("div", "card");
-      card.id = "valueCard";
-      card.appendChild(el("h3", "", "Стоимость библиотеки"));
-
-      const v = valueMap[state.current];
-      if (v) {
-        const hrs = state.lib.total_minutes / 60;
-        const perHour = hrs > 0 ? v.sum_now / hrs : 0;
-        const lines = [
-          ["По текущим ценам", money(v.sum_now, v.currency)],
-          ["Без скидок", money(v.sum_base, v.currency)],
-          ["Лежит нетронутым", money(v.sum_unplayed, v.currency)],
-          ["Цена часа игры", money(perHour, v.currency, 2)],
-        ];
-        for (const [l, val] of lines) {
-          const r = el("div", "row");
-          r.style.justifyContent = "space-between";
-          r.style.padding = "3px 0";
-          r.appendChild(el("div", "", l));
-          r.appendChild(el("div", "name", val));
-          card.appendChild(r);
-        }
-        if (v.top.length) {
-          const t = el("div", "muted", "Самые дорогие:");
-          t.style.marginTop = "8px";
-          card.appendChild(t);
-          for (const g of v.top) {
-            const r = el("div", "row");
-            r.style.justifyContent = "space-between";
-            r.style.padding = "2px 0";
-            const n = el("div", "name", g[1]);
-            n.style.flex = "1";
-            n.style.minWidth = "0";
-            r.appendChild(n);
-            r.appendChild(el("div", "hrs", money(g[2], v.currency)));
-            card.appendChild(r);
-          }
-        }
-        const note = el("div", "muted",
-          "Считается по сегодняшним ценам магазина (" + v.currency + "), а не по тому, сколько ты заплатил. " +
-          "Учтено игр с ценой: " + v.priced + " из " + v.total + ".");
-        note.style.marginTop = "8px";
-        card.appendChild(note);
-      } else {
-        if (valueStatus) card.appendChild(el("p", "muted", valueStatus));
-        const btn = el("button", "", valueBusy ? "Считаю..." : "Посчитать стоимость");
-        btn.disabled = valueBusy;
-        btn.onclick = computeValue;
-        card.appendChild(btn);
-      }
-
-      box.insertBefore(card, box.children[1] || null);
-    }
-
-    async function computeValue() {
-      if (valueBusy || !state.current) return;
-      const id = state.current;
-      valueBusy = true;
-      valueStatus = "Запрашиваю цены в магазине...";
-      renderValueBox();
-      try {
-        let guard = 0;
-        while (guard++ < 30) {
-          const d = await api("/api/value", { steam_id: id });
-          if (d.private) { valueStatus = "Профиль закрыт, посчитать нельзя."; break; }
-          if (d.done) { valueMap[id] = d; valueStatus = ""; break; }
-          if (d.failed) {
-            valueStatus = "Магазин Steam ограничил запросы. Подожди несколько минут и нажми снова, расчёт продолжится.";
-            break;
-          }
-          valueStatus = "Проверено цен: " + (d.total - d.remaining) + " из " + d.total;
-          renderValueBox();
-        }
-      } catch (e) {
-        valueStatus = "Не удалось посчитать. Попробуй позже.";
-      }
-      valueBusy = false;
-      renderValueBox();
-    }
-
-    // Подключаем карточку к профилю, не переписывая renderProfile
-    const _renderProfileOrig = renderProfile;
-    renderProfile = function () {
-      _renderProfileOrig();
-      renderValueBox();
     };
 
     // ---------- Скидки ----------
@@ -744,13 +785,16 @@
       const onSale = d.items.filter((i) => i[4] > 0).length;
       const head = el("div", "card");
       head.appendChild(el("div", "", "В вишлисте: " + d.total + ". Со скидкой: " + onSale + "."));
+      head.appendChild(el("div", "muted", "Цены в валюте: " + d.currency + ". Сменить можно во вкладке «Аккаунты»."));
       if (d.capped) head.appendChild(el("div", "muted", "Показаны первые 150 игр."));
       if (d.unpriced > 0) head.appendChild(el("div", "muted", "Без цены (не вышли или недоступны): " + d.unpriced + "."));
       if (d.stale) head.appendChild(el("div", "muted", "Часть цен может быть устаревшей: магазин не ответил."));
       box.appendChild(head);
 
+      const showRub = d.rub_rate && d.currency !== "RUB";
+
       for (const it of d.items) {
-        // it = [appid, имя, цена, цена без скидки, скидка %, цена в центах, минимум, бесплатная]
+        // it = [appid, имя, цена, цена без скидки, скидка %, цена в сотых, минимум, бесплатная]
         const row = el("div", "game");
         row.style.cursor = "pointer";
         row.onclick = () => tg.openLink("https://store.steampowered.com/app/" + it[0]);
@@ -769,16 +813,19 @@
           right.textContent = "бесплатно";
         } else if (!it[2]) {
           right.textContent = "нет цены";
-        } else if (it[4] > 0) {
-          const dsc = el("div", "", "−" + it[4] + "%  " + it[2]);
-          dsc.style.color = "#2e9d4f";
-          dsc.style.fontWeight = "bold";
-          right.appendChild(dsc);
-          const old = el("div", "", it[3]);
-          old.style.textDecoration = "line-through";
-          right.appendChild(old);
         } else {
-          right.textContent = it[2];
+          if (it[4] > 0) {
+            const dsc = el("div", "", "−" + it[4] + "%  " + it[2]);
+            dsc.style.color = "#2e9d4f";
+            dsc.style.fontWeight = "bold";
+            right.appendChild(dsc);
+            const old = el("div", "", it[3]);
+            old.style.textDecoration = "line-through";
+            right.appendChild(old);
+          } else {
+            right.appendChild(el("div", "", it[2]));
+          }
+          if (showRub && it[5] > 0) right.appendChild(el("div", "", rub(it[5], d.rub_rate)));
         }
         row.appendChild(right);
         box.appendChild(row);
@@ -804,18 +851,6 @@
 
     document.getElementById("dealsRefresh").onclick = () => loadDeals(true);
 
-    // При первом открытии вкладки (или смене аккаунтов) загружаем данные
-    const _showTabOrig = showTab;
-    showTab = function (name) {
-      _showTabOrig(name);
-      if (name === "deals") {
-        const key = state.accounts.map((a) => a.steam_id).join(",");
-        if (!dealsState.busy && (!dealsState.data || dealsState.key !== key)) {
-          dealsState.key = key;
-          loadDeals(false);
-        }
-      }
-    };
     // ---------- Аккаунты ----------
     function renderAccounts() {
       const list = document.getElementById("accounts");
@@ -863,6 +898,37 @@
       sel.value = state.current || "";
       sel.hidden = state.accounts.length < 2;
     }
+
+    // ---------- Валюта ----------
+    function renderCcSelect() {
+      const sel = document.getElementById("ccSelect");
+      sel.innerHTML = "";
+      for (const [cc, label] of Object.entries(CC_LABELS)) {
+        const o = el("option", "", label);
+        o.value = cc;
+        sel.appendChild(o);
+      }
+      sel.value = state.cc;
+    }
+
+    document.getElementById("ccSelect").onchange = async (e) => {
+      const cc = e.target.value;
+      try {
+        await api("/api/settings", { cc });
+      } catch (err) {
+        msg.textContent = "Не удалось сменить валюту.";
+        renderCcSelect();
+        return;
+      }
+      state.cc = cc;
+      msg.textContent = "Валюта изменена: " + CC_LABELS[cc] + ".";
+      // Старые суммы и цены были в другой валюте
+      for (const k of Object.keys(valueMap)) delete valueMap[k];
+      valueStatus = "";
+      dealsState.data = null;
+      dealsState.key = null;
+      renderProfile();
+    };
 
     // ---------- Загрузка данных ----------
     async function loadLibrary(refresh) {
@@ -912,7 +978,7 @@
       const key = state.accounts.map((a) => a.steam_id).join(",");
       if (key !== state.poolKey) {
         state.poolKey = key;
-        startFriends(false); // без await, работает в фоне
+        startFriends(false);
       }
 
       if (state.current !== before || !state.lib) {
@@ -930,6 +996,8 @@
       try {
         const data = await api("/api/me");
         hello.textContent = "Привет, " + data.user.first_name + "!";
+        if (data.cc && CC_LABELS[data.cc]) state.cc = data.cc;
+        renderCcSelect();
         await applyAccounts(data.steam_accounts);
       } catch (e) {
         hello.textContent = "Не удалось войти";
@@ -972,6 +1040,7 @@
       }
     });
 
+    renderCcSelect();
     if (!tg.initData) {
       hello.textContent = "Открой приложение через Telegram";
     } else {
