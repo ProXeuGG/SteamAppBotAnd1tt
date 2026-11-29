@@ -603,6 +603,119 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
   *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
 }
 
+
+/* =====================================================================
+   КАЛЕНДАРЬ АКТИВНОСТИ
+   ===================================================================== */
+.heat {
+  display: grid; grid-auto-flow: column;
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  grid-template-rows: 12px repeat(7, auto);
+  gap: 3px; margin: 8px 0 6px;
+}
+.hm { font-size: 9px; line-height: 12px; color: var(--muted); white-space: nowrap; overflow: visible; }
+.hc { aspect-ratio: 1; border-radius: 3px; background: var(--card-2); border: 1px solid transparent; cursor: pointer; min-width: 0; }
+.hc.l1 { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.hc.l2 { background: color-mix(in srgb, var(--accent) 52%, transparent); }
+.hc.l3 { background: color-mix(in srgb, var(--accent) 76%, transparent); }
+.hc.l4 { background: var(--accent); }
+.hc.nd { background: transparent; border: 1px dashed var(--line); cursor: default; }
+.hc.fut { visibility: hidden; }
+.hc.sel { outline: 2px solid var(--text); outline-offset: 1px; }
+.legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; font-size: 11px; color: var(--muted); }
+.legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.day-detail { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.day-detail .line { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+
+.tag-app {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: 2px;
+  font-size: 11px; font-weight: 700; color: var(--btn-text); background: var(--btn-bg);
+}
+
+/* =====================================================================
+   ИГРА «ДОРОЖЕ ИЛИ ДЕШЕВЛЕ»
+   ===================================================================== */
+.field-label { font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+.field-label:first-of-type { margin-top: 4px; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill {
+  padding: 9px 14px; font-size: 14px; font-weight: 700; border-radius: 999px;
+  background: var(--card-2); color: var(--text); border: 1px solid var(--line); box-shadow: none;
+}
+.pill.on { background: var(--btn-bg); color: var(--btn-text); border-color: transparent; box-shadow: var(--glow); }
+
+.friend-pick {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 6px; cursor: pointer;
+  border-radius: calc(var(--radius) - 8px); background: var(--card-2); border: 1px solid var(--line);
+}
+.friend-pick img { width: 38px; height: 38px; border-radius: 10px; background: var(--card-2); }
+.friend-pick .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+.friend-pick.on { border-color: var(--accent); }
+.friend-pick.on .tick { background: var(--btn-bg); border-color: transparent; color: var(--btn-text); }
+
+.invite-bar {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 6px 0 4px;
+  border-radius: var(--radius-sm); background: var(--card-strong); border: 1px solid var(--accent); box-shadow: var(--glow);
+}
+.invite-bar .grow { font-size: 14px; }
+.invite-bar button { padding: 8px 14px; font-size: 14px; }
+
+.g-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 6px; }
+.g-secs { font-family: var(--font-head); font-size: 22px; min-width: 52px; text-align: right; }
+.g-timer { height: 8px; border-radius: 4px; background: var(--card-2); overflow: hidden; margin-bottom: 10px; }
+.g-timer div { height: 100%; width: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transform-origin: left; }
+.g-timer.low div { background: var(--bad); }
+.g-timer.rev div { background: var(--muted); opacity: .5; }
+
+.g-score { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; scrollbar-width: none; }
+.g-score::-webkit-scrollbar { display: none; }
+.sc { flex: none; padding: 5px 11px; border-radius: 999px; font-size: 13px; background: var(--card-2); border: 1px solid var(--line); white-space: nowrap; }
+.sc b { font-weight: 800; }
+.sc.me { border-color: var(--accent); }
+.sc.done::after { content: " ✓"; color: var(--good); font-weight: 800; }
+
+.q-card {
+  position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px; margin-bottom: 10px; text-align: center; font-weight: 700;
+  border-radius: var(--radius); background: var(--card); color: var(--text);
+  border: 2px solid var(--line); box-shadow: var(--shadow);
+}
+.q-card img { width: 100%; height: 108px; object-fit: contain; }
+.q-card .qn { font-size: 15px; line-height: 1.25; }
+.q-card .qp { font-family: var(--font-head); font-size: 24px; line-height: 1.1; }
+.q-card .qtag { font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 999px; }
+.q-card.sel { border-color: var(--accent); box-shadow: var(--glow); }
+.q-card.right { border-color: var(--good); }
+.q-card.right .qp { color: var(--good); }
+.q-card.right .qtag { background: var(--good); color: #04140a; }
+.q-card.wrong { opacity: .7; }
+.q-card:disabled { opacity: 1; }
+.q-card.wrong:disabled { opacity: .7; }
+.q-card .chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); font-weight: 600; }
+.chip.me { border-color: var(--accent); }
+
+.g-result { text-align: center; font-weight: 800; font-size: 20px; margin: 2px 0 8px; font-family: var(--font-head); }
+.g-result.good { color: var(--good); }
+.g-result.bad { color: var(--bad); }
+.g-result.none { color: var(--muted); }
+
+.g-count { text-align: center; padding: 34px 10px 26px; }
+.g-count .num {
+  font-family: var(--font-head); font-size: 96px; line-height: 1;
+  background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.g-count .sub { color: var(--muted); margin-top: 6px; }
+
+.place {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  font-family: var(--font-head); font-weight: 700; background: var(--card-2); border: 1px solid var(--line);
+}
+.place.first { background: var(--btn-bg); color: var(--btn-text); border-color: transparent; box-shadow: var(--glow); }
+.rec { text-align: center; font-weight: 800; margin: 4px 0 10px; color: var(--accent); }
+.btn-row { display: flex; gap: 8px; margin-top: 6px; }
+.btn-row button { flex: 1; }
+button.ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
   </style>
 </head>
 <body>
@@ -619,6 +732,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
   </header>
 
   <div id="main" hidden>
+    <div id="inviteBar" class="invite-bar" hidden></div>
     <select id="accSelect"></select>
     <nav class="subnav" id="subnav"></nav>
 
@@ -678,6 +792,10 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
       <button id="faceitRefresh" style="margin-top:10px">Обновить Faceit</button>
     </div>
 
+    <div class="panel" id="tab-game" hidden>
+      <div id="gameBox"></div>
+    </div>
+
     <div class="panel" id="tab-accounts" hidden>
       <div id="accounts"></div>
       <div id="actions">
@@ -706,6 +824,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
     <nav class="bottom">
       <button class="nav-btn active" type="button" data-sec="steam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4"/><path d="M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.2l-1.4 6.5a2.6 2.6 0 0 0 4.4 2.3L8 15h8l2.2 2a2.6 2.6 0 0 0 4.4-2.3l-1.4-6.5A4 4 0 0 0 17.3 5z"/></svg><span>Steam</span></button>
       <button class="nav-btn" type="button" data-sec="cs2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>CS2</span></button>
+      <button class="nav-btn" type="button" data-sec="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg><span>Игры</span></button>
       <button class="nav-btn" type="button" data-sec="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Настройки</span></button>
     </nav>
   </div>
@@ -806,10 +925,11 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
     const SECTIONS = {
       steam: { subs: [["profile", "Профиль"], ["library", "Библиотека"], ["friends", "Друзья"], ["deals", "Вишлист"]] },
       cs2: { subs: [["inventory", "Инвентарь"], ["watch", "Слежка"], ["faceit", "Faceit"]] },
+      games: { subs: [["game", "Дороже или дешевле"]] },
       settings: { subs: [["accounts", "Аккаунты"], ["look", "Оформление"]] },
     };
     const TABS = Object.values(SECTIONS).flatMap((s) => s.subs.map((x) => x[0]));
-    const lastTab = { steam: "profile", cs2: "inventory", settings: "accounts" };
+    const lastTab = { steam: "profile", cs2: "inventory", games: "game", settings: "accounts" };
 
     function sectionOf(tab) {
       for (const k of Object.keys(SECTIONS)) {
@@ -846,6 +966,8 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
         b.classList.toggle("active", b.dataset.sec === sec)
       );
       renderSubnav(sec, name);
+      // Когда в разделе одна вкладка, переключатель не нужен
+      document.getElementById("subnav").hidden = SECTIONS[sec].subs.length < 2;
       // Выбор аккаунта нужен только в Steam и CS2
       document.getElementById("accSelect").classList.toggle("sel-off", sec === "settings");
       window.scrollTo(0, 0);
@@ -874,6 +996,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
       if (name === "faceit") {
         if (!faceitState.busy && !faceitState.data) loadFaceit(false);
       }
+      if (name === "game") gameEnter();
     }
     document.querySelectorAll(".nav-btn").forEach((b) => {
       b.onclick = () => { tick(); showTab(lastTab[b.dataset.sec]); };
@@ -1023,6 +1146,9 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
         stats.appendChild(s);
       }
       box.appendChild(stats);
+
+      box.appendChild(buildActivityCard());
+      ensureActivity();
 
       box.appendChild(el("h3", "", "Топ-5 по времени"));
       const top = lib.games.slice(0, 5);
@@ -1244,6 +1370,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
         return;
       }
 
+      const inApp = new Set(info.in_app || []);
       for (const f of state.friends) {
         const row = el("div", "card row");
         const img = el("img");
@@ -1254,7 +1381,9 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
         row.appendChild(img);
 
         const mid = el("div", "grow");
-        mid.appendChild(el("div", "name", f[1] || f[0]));
+        const nameLine = el("div", "name", f[1] || f[0]);
+        if (inApp.has(f[0])) nameLine.appendChild(el("span", "tag-app", "в приложении"));
+        mid.appendChild(nameLine);
         let status = "не в сети";
         let cls = "muted";
         if (f[4]) { status = "в игре: " + f[4]; cls = "muted ingame"; }
@@ -2380,6 +2509,712 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
       loadFaceit(true);
     };
 
+    // =====================================================================
+    //  КАЛЕНДАРЬ АКТИВНОСТИ
+    // =====================================================================
+    const activityState = { data: {}, busy: {}, sel: null };
+    const MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+    const DAY_MS = 86400000;
+
+    function fmtDur(min) {
+      const h = Math.floor(min / 60), m = min % 60;
+      if (h && m) return h + " ч " + m + " мин";
+      return h ? h + " ч" : m + " мин";
+    }
+    const ymd = (d) => d.toISOString().slice(0, 10);
+
+    async function ensureActivity() {
+      const id = state.current;
+      if (!id || activityState.busy[id]) return;
+      const cur = activityState.data[id];
+      if (cur && Date.now() - cur.at < 300000) return;
+      activityState.busy[id] = true;
+      try {
+        const d = await api("/api/activity", { steam_id: id });
+        d.at = Date.now();
+        activityState.data[id] = d;
+      } catch (e) {
+        activityState.data[id] = { error: true, at: Date.now() };
+      }
+      activityState.busy[id] = false;
+      refreshActivityCard();
+    }
+
+    function refreshActivityCard() {
+      const old = document.getElementById("activityCard");
+      if (old) old.replaceWith(buildActivityCard());
+    }
+
+    function buildActivityCard() {
+      const card = el("div", "card");
+      card.id = "activityCard";
+      card.appendChild(el("h3", "", "Активность"));
+
+      const d = activityState.data[state.current];
+      if (!d) {
+        card.appendChild(el("div", "muted", "Загружаю..."));
+        return card;
+      }
+      if (d.error || !d.today || !d.days) {
+        card.appendChild(el("div", "muted", "Не удалось загрузить календарь."));
+        return card;
+      }
+
+      const today = new Date(d.today + "T00:00:00Z");
+      const dow = (today.getUTCDay() + 6) % 7; // понедельник = 0
+      const start = new Date(today.getTime() - (dow + 25 * 7) * DAY_MS);
+      const minutesOf = (key) => (d.days[key] || []).reduce((s, x) => s + x[1], 0);
+
+      // Сводка
+      let sum30 = 0, active30 = 0, bestDay = 0;
+      for (let i = 0; i < 30; i++) {
+        const m = minutesOf(ymd(new Date(today.getTime() - i * DAY_MS)));
+        sum30 += m;
+        if (m > 0) active30++;
+      }
+      for (const key of Object.keys(d.days)) bestDay = Math.max(bestDay, minutesOf(key));
+      let streak = 0;
+      let cursor = today.getTime();
+      if (minutesOf(ymd(new Date(cursor))) === 0) cursor -= DAY_MS; // сегодня ещё может не быть игры
+      while (minutesOf(ymd(new Date(cursor))) > 0) { streak++; cursor -= DAY_MS; }
+
+      const stats = el("div", "muted");
+      stats.textContent = "За 30 дней: " + fmtDur(sum30) + ", активных дней: " + active30 +
+        (streak > 1 ? ", серия: " + streak + " дн." : "");
+      card.appendChild(stats);
+
+      // Сетка
+      const grid = el("div", "heat");
+      for (let w = 0; w < 26; w++) {
+        const weekStart = new Date(start.getTime() + w * 7 * DAY_MS);
+        const label = el("div", "hm", weekStart.getUTCDate() <= 7 ? MONTHS[weekStart.getUTCMonth()] : "");
+        grid.appendChild(label);
+        for (let k = 0; k < 7; k++) {
+          const day = new Date(weekStart.getTime() + k * DAY_MS);
+          const key = ymd(day);
+          const cell = el("div", "hc");
+          if (day > today) {
+            cell.className = "hc fut";
+          } else if (d.since && key < d.since) {
+            cell.className = "hc nd";
+          } else {
+            const m = minutesOf(key);
+            const lvl = m === 0 ? 0 : m < 30 ? 1 : m < 90 ? 2 : m < 180 ? 3 : 4;
+            cell.className = "hc" + (lvl ? " l" + lvl : "") + (activityState.sel === key ? " sel" : "");
+            cell.onclick = () => {
+              activityState.sel = activityState.sel === key ? null : key;
+              refreshActivityCard();
+            };
+          }
+          grid.appendChild(cell);
+        }
+      }
+      card.appendChild(grid);
+
+      const legend = el("div", "legend");
+      legend.appendChild(el("span", "", "меньше"));
+      for (const l of [0, 1, 2, 3, 4]) {
+        const sq = el("i", "hc" + (l ? " l" + l : ""));
+        sq.style.cursor = "default";
+        legend.appendChild(sq);
+      }
+      legend.appendChild(el("span", "", "больше"));
+      card.appendChild(legend);
+
+      // Подробности выбранного дня
+      if (activityState.sel) {
+        const key = activityState.sel;
+        const det = el("div", "day-detail");
+        const when = new Date(key + "T00:00:00Z").toLocaleDateString("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" });
+        const total = minutesOf(key);
+        det.appendChild(el("div", "name", when + (total ? ": " + fmtDur(total) : ": игр не было")));
+        for (const [appid, min] of (d.days[key] || []).slice(0, 5)) {
+          const line = el("div", "line");
+          line.appendChild(el("span", "", d.names[appid] || "Игра " + appid));
+          line.appendChild(el("span", "muted", fmtDur(min)));
+          det.appendChild(line);
+        }
+        card.appendChild(det);
+      }
+
+      // Пояснение про историю
+      const note = el("div", "muted");
+      note.style.marginTop = "8px";
+      if (!d.since) {
+        note.textContent = "История только начинается. Бот раз в день записывает часы в играх, первые данные появятся завтра. Прошлое Steam по дням не отдаёт.";
+      } else {
+        note.textContent = "История ведётся с " + new Date(d.since + "T00:00:00Z").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) +
+          ". Пунктирные клетки: данных ещё нет. Дни считаются по времени UTC.";
+      }
+      card.appendChild(note);
+      return card;
+    }
+
+    // =====================================================================
+    //  ИГРА «ДОРОЖЕ ИЛИ ДЕШЕВЛЕ»
+    // =====================================================================
+    const gid = (id) => document.getElementById(id);
+    const KIND_TEXT = { skins: "Скины CS2", games: "Игры" };
+
+    const G = {
+      view: "menu",              // menu | lobby | play | end
+      cfg: { mode: "solo", kind: "skins", rounds: 10, secs: 15, invite: [] },
+      menu: null, menuBusy: false, menuErr: "",
+      id: null, st: null, offset: 0,
+      pollTimer: 0, tickTimer: 0, polling: false,
+      sig: "", myPick: null, round: -1, cd: false, polledFor: "", hapticRound: -1,
+      starting: false, invites: [], active: null,
+    };
+    const serverNow = () => Date.now() + G.offset;
+
+    function gameErrText(code) {
+      const t = {
+        pool_small: "Список скинов ещё собирается. Выбери «Игры» или попробуй позже.",
+        games_small: "В библиотеках слишком мало платных игр для такой игры.",
+        pool_error: "Не удалось подготовить вопросы. Попробуй ещё раз.",
+        no_invites: "Выбери хотя бы одного друга.",
+        started: "Игра уже началась.",
+        full: "В комнате нет мест.",
+        forbidden: "Эта игра для другой компании.",
+        not_found: "Игра не найдена или уже закрыта.",
+      };
+      return t[code] || "Что-то пошло не так. Попробуй ещё раз.";
+    }
+
+    function pills(opts, value, onPick) {
+      const box = el("div", "pills");
+      for (const [v, label] of opts) {
+        const b = el("button", "pill" + (v === value ? " on" : ""), label);
+        b.type = "button";
+        b.onclick = () => { tick(); onPick(v); };
+        box.appendChild(b);
+      }
+      return box;
+    }
+
+    function gameEnter() {
+      if (G.id && G.view !== "menu") { renderGame(); return; }
+      G.view = "menu";
+      loadGameMenu();
+    }
+
+    async function loadGameMenu() {
+      if (G.menuBusy) return;
+      G.menuBusy = true;
+      G.menuErr = "";
+      renderGame();
+      try {
+        G.menu = await api("/api/game/menu");
+        // Выбранных друзей, которых больше нет в списке, убираем
+        const ids = new Set(G.menu.friends.map((f) => f.tg_id));
+        G.cfg.invite = G.cfg.invite.filter((x) => ids.has(x));
+      } catch (e) {
+        G.menuErr = e.message || "error";
+      }
+      G.menuBusy = false;
+      renderGame();
+    }
+
+    // ---------- Меню ----------
+    function renderGameMenu(box) {
+      const c = G.cfg;
+
+      const hero = el("div", "card");
+      hero.appendChild(el("h3", "", "Дороже или дешевле"));
+      hero.appendChild(el("div", "muted", "Два предмета на экране. Нажми на тот, что стоит дороже. Чем быстрее ответишь, тем больше очков."));
+      box.appendChild(hero);
+
+      if (G.menuBusy && !G.menu) {
+        box.appendChild(el("p", "muted", "Загружаю..."));
+        return;
+      }
+      if (G.menuErr) {
+        box.appendChild(el("p", "", "Не удалось загрузить игру. Попробуй позже."));
+        return;
+      }
+
+      const set = el("div", "card");
+      const label = (t) => set.appendChild(el("div", "field-label", t));
+
+      label("Кто играет");
+      set.appendChild(pills([["solo", "Один"], ["multi", "С друзьями"]], c.mode, (v) => { c.mode = v; renderGame(); }));
+      label("Что сравниваем");
+      set.appendChild(pills([["skins", "Скины CS2"], ["games", "Игры"]], c.kind, (v) => { c.kind = v; renderGame(); }));
+      label("Раундов");
+      set.appendChild(pills([[5, "5"], [10, "10"], [15, "15"], [20, "20"]], c.rounds, (v) => { c.rounds = v; renderGame(); }));
+      label("Время на ответ");
+      set.appendChild(pills([[5, "5 с"], [10, "10 с"], [15, "15 с"], [30, "30 с"]], c.secs, (v) => { c.secs = v; renderGame(); }));
+      box.appendChild(set);
+
+      if (c.kind === "skins" && G.menu && G.menu.skins_in_pool < 40) {
+        const warn = el("div", "card");
+        warn.appendChild(el("div", "muted", "Список скинов ещё собирается (сейчас " + G.menu.skins_in_pool + " предметов). Если игра не запустится, выбери «Игры» или попробуй позже."));
+        box.appendChild(warn);
+      }
+
+      if (c.mode === "multi") {
+        const fr = el("div", "card");
+        fr.appendChild(el("h3", "", "Кого позвать"));
+        const list = G.menu ? G.menu.friends : [];
+        if (!list.length) {
+          fr.appendChild(el("div", "muted", "Друзей в приложении пока нет. Друг появится здесь сам, когда привяжет свой Steam и окажется у тебя в друзьях Steam. Список друзей в Steam должен быть открытым."));
+        } else {
+          fr.appendChild(el("div", "muted", "Эти друзья из Steam уже пользуются ботом."));
+          fr.lastChild.style.marginBottom = "8px";
+          for (const f of list) {
+            const on = c.invite.includes(f.tg_id);
+            const row = el("div", "friend-pick" + (on ? " on" : ""));
+            const img = el("img");
+            img.src = f.avatar || "";
+            row.appendChild(img);
+            const mid = el("div", "grow");
+            mid.appendChild(el("div", "name", f.name));
+            if (f.persona && f.persona !== f.name) mid.appendChild(el("div", "muted", f.persona));
+            row.appendChild(mid);
+            row.appendChild(el("div", "tick", on ? "✓" : ""));
+            row.onclick = () => {
+              tick();
+              c.invite = on ? c.invite.filter((x) => x !== f.tg_id) : c.invite.concat(f.tg_id).slice(0, 5);
+              renderGame();
+            };
+            fr.appendChild(row);
+          }
+        }
+        box.appendChild(fr);
+      }
+
+      const bests = G.menu ? G.menu.bests : [];
+      const best = bests.find((b) => b.kind === c.kind && b.rounds === c.rounds && b.secs === c.secs);
+      if (best) box.appendChild(el("div", "rec", "Твой рекорд для этих настроек: " + best.best));
+
+      const go = el("button", "", G.starting ? "Готовлю вопросы..." : c.mode === "multi" ? "Создать комнату" : "Играть");
+      go.disabled = G.starting || (c.mode === "multi" && !c.invite.length);
+      go.style.width = "100%";
+      go.onclick = startGame;
+      box.appendChild(go);
+    }
+
+    async function startGame() {
+      const c = G.cfg;
+      if (G.starting) return;
+      if (c.mode === "multi" && !c.invite.length) { msg.textContent = "Выбери хотя бы одного друга."; return; }
+      G.starting = true;
+      renderGame();
+      try {
+        const d = await api("/api/game/create", {
+          kind: c.kind, rounds: c.rounds, secs: c.secs, multi: c.mode === "multi", invite: c.invite,
+        });
+        const notes = [];
+        if (d.failed && d.failed.length && G.menu) {
+          const names = d.failed.map((id) => (G.menu.friends.find((f) => f.tg_id === id) || {}).name || "друг");
+          notes.push("Не смог написать: " + names.join(", ") + ". Они увидят приглашение, когда откроют приложение.");
+        }
+        if (d.rounds < c.rounds) notes.push("Вопросов хватило только на " + d.rounds + " раундов.");
+        if (notes.length) msg.textContent = notes.join(" ");
+        G.starting = false;
+        await openGame(d.id);
+      } catch (e) {
+        G.starting = false;
+        msg.textContent = gameErrText(e.message);
+        renderGame();
+      }
+    }
+
+    // ---------- Подключение и опрос ----------
+    async function openGame(id) {
+      G.id = id; G.st = null; G.myPick = null; G.round = -1; G.sig = ""; G.view = "lobby"; G.polledFor = "";
+      startPolling();
+      renderGame();
+      await pollGame();
+    }
+
+    function startPolling() {
+      stopPolling();
+      G.pollTimer = setInterval(pollGame, 1400);
+      G.tickTimer = setInterval(gameTick, 100);
+    }
+    function stopPolling() {
+      clearInterval(G.pollTimer);
+      clearInterval(G.tickTimer);
+    }
+
+    function leaveLocal() {
+      stopPolling();
+      G.id = null; G.st = null; G.view = "menu"; G.myPick = null; G.sig = ""; G.active = null;
+      loadGameMenu();
+      pollInvites();
+      renderInviteBar();
+    }
+
+    async function pollGame() {
+      if (!G.id || G.polling) return;
+      G.polling = true;
+      const t0 = Date.now();
+      try {
+        const st = await api("/api/game/state", { id: G.id });
+        G.offset = st.now - Math.round((t0 + Date.now()) / 2);
+        G.st = st;
+        applyState(st);
+      } catch (e) {
+        if (e.message === "not_found" || e.message === "forbidden") {
+          msg.textContent = "Игра закрыта.";
+          leaveLocal();
+        }
+      }
+      G.polling = false;
+    }
+
+    function applyState(st) {
+      if (G.round !== st.round) { G.myPick = null; G.round = st.round; }
+      const view = st.status === "lobby" ? "lobby" : st.status === "playing" ? "play" : "end";
+      const pick = st.my_pick || G.myPick;
+      const started = serverNow() >= st.phase_start;
+      const sig = [
+        view, st.round, st.phase, pick, started, st.joined,
+        st.players.map((p) => p.id + ":" + p.score + ":" + (p.answered ? 1 : 0)).join(","),
+        st.waiting.length,
+      ].join("|");
+
+      // Лёгкая вибрация, когда открылся результат раунда
+      if (st.phase === "reveal" && view === "play" && G.hapticRound !== st.round) {
+        G.hapticRound = st.round;
+        const mine = st.reveal && st.reveal.picks[st.me];
+        try {
+          if (mine && mine.points > 0) tg.HapticFeedback.notificationOccurred("success");
+          else tg.HapticFeedback.notificationOccurred("error");
+        } catch (e) {}
+      }
+
+      const changed = sig !== G.sig || view !== G.view;
+      G.sig = sig;
+      G.view = view;
+      if (view === "end") { stopPolling(); G.active = null; }
+      if (changed) { renderGame(); renderInviteBar(); }
+      gameTick();
+    }
+
+    // Обновляем таймер без перерисовки всего экрана
+    function gameTick() {
+      const st = G.st;
+      if (!st || G.view !== "play") return;
+      const now = serverNow();
+
+      if (G.cd && now >= st.phase_start) { renderGame(); return; }
+
+      const bar = gid("gBar"), secsEl = gid("gSecs"), num = gid("gNum"), wrap = gid("gTimer");
+      if (st.phase === "question") {
+        if (now < st.phase_start) {
+          if (num) num.textContent = String(Math.max(1, Math.ceil((st.phase_start - now) / 1000)));
+        } else {
+          const total = st.secs * 1000;
+          const left = Math.max(0, st.phase_start + total - now);
+          if (bar) bar.style.transform = "scaleX(" + (left / total).toFixed(3) + ")";
+          if (secsEl) secsEl.textContent = Math.ceil(left / 1000) + " с";
+          if (wrap) wrap.classList.toggle("low", left < total * 0.3);
+        }
+      } else if (bar) {
+        const frac = 1 - (now - st.phase_start) / st.reveal_ms;
+        bar.style.transform = "scaleX(" + Math.max(0, Math.min(1, frac)).toFixed(3) + ")";
+      }
+
+      // Как только этап закончился по нашим часам, сразу спрашиваем сервер
+      const boundary = st.phase === "question" ? st.phase_start + st.secs * 1000 : st.phase_start + st.reveal_ms;
+      const key = st.round + ":" + st.phase;
+      if (now > boundary + 150 && G.polledFor !== key) {
+        G.polledFor = key;
+        pollGame();
+      }
+    }
+
+    // ---------- Отрисовка ----------
+    function renderGame() {
+      const box = gid("gameBox");
+      if (!box) return;
+      box.innerHTML = "";
+      G.cd = false;
+
+      if (G.id && !G.st) {
+        const c = el("div", "card");
+        c.appendChild(el("div", "muted", "Подключаюсь к игре..."));
+        box.appendChild(c);
+        return;
+      }
+      if (G.view === "lobby") return renderLobby(box, G.st);
+      if (G.view === "play") return renderPlay(box, G.st);
+      if (G.view === "end") return renderEnd(box, G.st);
+      renderGameMenu(box);
+    }
+
+    function scoreStrip(st) {
+      const box = el("div", "g-score");
+      const list = st.players.slice().sort((a, b) => b.score - a.score);
+      for (const p of list) {
+        const chip = el("span", "sc" + (p.id === st.me ? " me" : "") + (st.phase === "question" && p.answered ? " done" : ""));
+        chip.appendChild(document.createTextNode((p.id === st.me ? "Ты" : p.name) + " "));
+        chip.appendChild(el("b", "", String(p.score)));
+        box.appendChild(chip);
+      }
+      return box;
+    }
+
+    function renderLobby(box, st) {
+      const card = el("div", "card");
+      card.appendChild(el("h3", "", "Комната"));
+      card.appendChild(el("div", "muted",
+        KIND_TEXT[st.kind] + ", раундов: " + st.rounds + ", на ответ " + st.secs + " с"));
+      const list = el("div");
+      list.style.marginTop = "10px";
+      for (const p of st.players) {
+        const row = el("div", "row");
+        row.style.padding = "6px 0";
+        row.appendChild(el("div", "place", p.name.slice(0, 1).toUpperCase()));
+        row.appendChild(el("div", "name grow", p.name + (p.id === st.host ? " (хозяин)" : "")));
+        row.appendChild(el("div", "muted", "в комнате"));
+        list.appendChild(row);
+      }
+      for (const w of st.waiting) {
+        const row = el("div", "row");
+        row.style.padding = "6px 0";
+        row.style.opacity = ".55";
+        row.appendChild(el("div", "place", w.name.slice(0, 1).toUpperCase()));
+        row.appendChild(el("div", "name grow", w.name));
+        row.appendChild(el("div", "muted", "ещё не пришёл"));
+        list.appendChild(row);
+      }
+      card.appendChild(list);
+      box.appendChild(card);
+
+      const isHost = st.me === st.host;
+      if (isHost) {
+        const go = el("button", "", st.players.length < 2 ? "Ждём хотя бы одного друга" : "Начать игру");
+        go.disabled = st.players.length < 2;
+        go.style.width = "100%";
+        go.onclick = async () => {
+          go.disabled = true;
+          try { await api("/api/game/start", { id: st.id }); } catch (e) { msg.textContent = gameErrText(e.message); }
+          pollGame();
+        };
+        box.appendChild(go);
+      } else {
+        box.appendChild(el("div", "muted", "Ждём, пока хозяин начнёт игру."));
+      }
+      const cancel = el("button", "ghost", isHost ? "Отменить комнату" : "Выйти");
+      cancel.style.width = "100%";
+      cancel.style.marginTop = "8px";
+      cancel.onclick = async () => {
+        try { await api("/api/game/leave", { id: st.id }); } catch (e) {}
+        leaveLocal();
+      };
+      box.appendChild(cancel);
+    }
+
+    function qCard(st, key, pick, revealed) {
+      const side = (revealed ? st.reveal : st.question)[key];
+      const card = el("button", "q-card");
+      card.type = "button";
+      if (revealed) {
+        const isRight = st.reveal.correct === key;
+        card.classList.add(isRight ? "right" : "wrong");
+        if (pick === key) card.classList.add("sel");
+      } else if (pick === key) {
+        card.classList.add("sel");
+      }
+      card.disabled = revealed || !!pick;
+
+      const img = el("img");
+      img.src = side.img;
+      img.alt = "";
+      img.onerror = () => { img.style.visibility = "hidden"; };
+      card.appendChild(img);
+      card.appendChild(el("div", "qn", side.n));
+
+      if (revealed) {
+        card.appendChild(el("div", "qp", side.t || String((side.p / 100).toFixed(2))));
+        if (st.reveal.correct === key) card.appendChild(el("div", "qtag", "Дороже"));
+        if (st.multi) {
+          const chips = el("div", "chips");
+          for (const p of st.players) {
+            const pk = st.reveal.picks[p.id];
+            if (pk && pk.pick === key) chips.appendChild(el("span", "chip" + (p.id === st.me ? " me" : ""), p.id === st.me ? "Ты" : p.name));
+          }
+          if (chips.children.length) card.appendChild(chips);
+        } else if (pick === key) {
+          card.appendChild(el("div", "chip me", "Твой выбор"));
+        }
+      } else {
+        card.onclick = () => answer(key);
+      }
+      return card;
+    }
+
+    function renderPlay(box, st) {
+      const pick = st.my_pick || G.myPick;
+      const revealed = st.phase === "reveal";
+      const counting = !revealed && serverNow() < st.phase_start;
+      G.cd = counting;
+
+      const head = el("div", "g-head");
+      head.appendChild(el("div", "name", "Раунд " + (st.round + 1) + " из " + st.rounds));
+      const secs = el("div", "g-secs", revealed || counting ? "" : st.secs + " с");
+      secs.id = "gSecs";
+      head.appendChild(secs);
+      box.appendChild(head);
+
+      const wrap = el("div", "g-timer" + (revealed ? " rev" : ""));
+      wrap.id = "gTimer";
+      const fill = el("div");
+      fill.id = "gBar";
+      wrap.appendChild(fill);
+      box.appendChild(wrap);
+
+      box.appendChild(scoreStrip(st));
+
+      if (counting) {
+        const c = el("div", "g-count");
+        const n = el("div", "num", "3");
+        n.id = "gNum";
+        c.appendChild(n);
+        c.appendChild(el("div", "sub", "Приготовься. Какой предмет дороже?"));
+        box.appendChild(c);
+        return;
+      }
+
+      if (revealed) {
+        const mine = st.reveal.picks[st.me];
+        let text = "Время вышло", cls = "none";
+        if (mine && mine.points > 0) { text = "Верно! +" + mine.points; cls = "good"; }
+        else if (mine) { text = "Неверно"; cls = "bad"; }
+        box.appendChild(el("div", "g-result " + cls, text));
+      } else if (pick) {
+        const w = el("div", "g-result none", st.multi ? "Ответ принят, ждём остальных" : "Ответ принят");
+        w.style.fontSize = "15px";
+        box.appendChild(w);
+      }
+
+      box.appendChild(qCard(st, "a", pick, revealed));
+      box.appendChild(qCard(st, "b", pick, revealed));
+    }
+
+    async function answer(key) {
+      const st = G.st;
+      if (!st || st.phase !== "question" || G.myPick || st.my_pick) return;
+      G.myPick = key;
+      tick();
+      renderGame();
+      try {
+        await api("/api/game/answer", { id: G.id, pick: key });
+      } catch (e) {
+        if (e.message === "too_early") { G.myPick = null; renderGame(); return; }
+      }
+      pollGame();
+    }
+
+    function renderEnd(box, st) {
+      const res = st.results || [];
+      const me = res.find((r) => r.id === st.me);
+
+      const head = el("div", "card");
+      head.appendChild(el("h3", "", st.multi ? "Итоги игры" : "Игра окончена"));
+      head.appendChild(el("div", "muted", KIND_TEXT[st.kind] + ", раундов: " + st.rounds + ", на ответ " + st.secs + " с"));
+      box.appendChild(head);
+
+      res.forEach((r, i) => {
+        const row = el("div", "card row");
+        row.appendChild(el("div", "place" + (i === 0 ? " first" : ""), String(i + 1)));
+        const mid = el("div", "grow");
+        mid.appendChild(el("div", "name", r.id === st.me ? r.name + " (ты)" : r.name));
+        mid.appendChild(el("div", "muted", "верных ответов: " + r.right + " из " + st.rounds));
+        row.appendChild(mid);
+        const sc = el("div", "name", String(r.score));
+        sc.style.fontSize = "22px";
+        row.appendChild(sc);
+        box.appendChild(row);
+      });
+
+      if (me && me.score > 0) {
+        if (me.prev_best <= 0) box.appendChild(el("div", "rec", "Результат записан как твой рекорд"));
+        else if (me.score > me.prev_best) box.appendChild(el("div", "rec", "Новый рекорд! Прежний был " + me.prev_best));
+        else box.appendChild(el("div", "rec", "Твой рекорд: " + me.prev_best));
+      }
+
+      const row = el("div", "btn-row");
+      if (!st.multi || st.me === st.host) {
+        const again = el("button", "", "Ещё раз");
+        again.onclick = () => { leaveLocal(); G.view = "menu"; startGame(); };
+        row.appendChild(again);
+      }
+      const back = el("button", "ghost", "В меню");
+      back.onclick = () => leaveLocal();
+      row.appendChild(back);
+      box.appendChild(row);
+    }
+
+    // ---------- Приглашения ----------
+    function renderInviteBar() {
+      const bar = gid("inviteBar");
+      if (!bar) return;
+      bar.innerHTML = "";
+      const inGame = !!G.id;
+      let show = false;
+      if (!inGame && G.invites.length) {
+        const inv = G.invites[0];
+        bar.appendChild(el("div", "grow", (inv.host_name || "Друг") + " зовёт играть: " + KIND_TEXT[inv.kind] + ", " + inv.rounds + " раундов"));
+        const b = el("button", "", "Играть");
+        b.onclick = () => joinGame(inv.id);
+        bar.appendChild(b);
+        show = true;
+      } else if (!inGame && G.active) {
+        bar.appendChild(el("div", "grow", "У тебя идёт игра"));
+        const b = el("button", "", "Вернуться");
+        b.onclick = async () => { await openGame(G.active.id); showTab("game"); };
+        bar.appendChild(b);
+        show = true;
+      }
+      bar.hidden = !show;
+    }
+
+    async function joinGame(id) {
+      try {
+        await api("/api/game/join", { id });
+        G.invites = G.invites.filter((x) => x.id !== id);
+        await openGame(id);
+        showTab("game");
+      } catch (e) {
+        msg.textContent = gameErrText(e.message);
+        pollInvites();
+      }
+    }
+
+    async function pollInvites() {
+      if (!tg.initData || document.hidden || !state.accounts.length) return;
+      try {
+        const d = await api("/api/game/invites");
+        G.invites = d.invites;
+        G.active = d.active;
+        renderInviteBar();
+      } catch (e) {}
+    }
+
+    function startInvitePolling() {
+      setInterval(pollInvites, 10000);
+    }
+
+    // Ссылка-приглашение: ?game=ID или startapp=game_ID
+    function handleDeepLink() {
+      let id = null;
+      try { id = new URLSearchParams(location.search).get("game"); } catch (e) {}
+      if (!id) {
+        const sp = tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+        if (sp && String(sp).startsWith("game_")) id = String(sp).slice(5);
+      }
+      if (id && /^[0-9a-f]{8}$/.test(id)) {
+        try { history.replaceState(null, "", location.pathname); } catch (e) {}
+        joinGame(id);
+      } else {
+        pollInvites();
+      }
+    }
+
     // ---------- Аккаунты ----------
     function renderAccounts() {
       const list = document.getElementById("accounts");
@@ -2534,6 +3369,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
         if (data.cc && CC_LABELS[data.cc]) state.cc = data.cc;
         renderCcSelect();
         await applyAccounts(data.steam_accounts);
+        handleDeepLink();
       } catch (e) {
         hello.textContent = "Не удалось войти";
         msg.textContent = String(e.message);
@@ -2841,6 +3677,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
     syncChrome();
     applyFx();
     showTab("profile");
+    startInvitePolling();
     if (!tg.initData) {
       hello.textContent = "Открой приложение через Telegram";
     } else {
