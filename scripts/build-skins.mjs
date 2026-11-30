@@ -1,9 +1,9 @@
 
+
 import { writeFileSync } from "node:fs";
 
 const SKINPORT = "https://api.skinport.com/v1/items?app_id=730&currency=USD";
 const API = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/";
-const IMG_BASE = "https://raw.githubusercontent.com/ByMykel/counter-strike-image-tracker/main/static/panorama/images/";
 const OUT = process.env.OUT || "skins.json";
 
 async function getJson(url, headers = {}) {
@@ -36,20 +36,22 @@ function shuffle(list, rand) {
 const prices = await getJson(SKINPORT, { "Accept-Encoding": "br, gzip, deflate" });
 console.log("Предметов в ответе Skinport:", prices.length);
 
-// 2. Картинки: название предмета -> путь к картинке
+// 2. Картинки: название предмета -> адрес картинки (берём как есть)
 const images = new Map();
 for (const file of ["skins_not_grouped.json", "crates.json"]) {
   const list = await getJson(API + file);
-  let added = 0;
+  let withName = 0, withImage = 0;
   for (const e of list) {
-    const name = e.market_hash_name;
+    const name = e.market_hash_name || e.name;
     const img = e.image;
-    if (name && typeof img === "string" && img.startsWith(IMG_BASE)) {
-      images.set(name, img.slice(IMG_BASE.length));
-      added++;
+    if (name) withName++;
+    if (name && typeof img === "string" && img.startsWith("https://")) {
+      images.set(name, img);
+      withImage++;
     }
   }
-  console.log(`Картинки из ${file}:`, added);
+  console.log(`Из ${file}: записей ${list.length}, с названием ${withName}, с картинкой ${withImage}`);
+  if (list.length) console.log("  пример записи:", JSON.stringify(list[0]).slice(0, 300));
 }
 
 // 3. Склеиваем
