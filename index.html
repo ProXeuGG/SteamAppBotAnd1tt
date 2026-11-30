@@ -3024,7 +3024,15 @@ button.ghost { background: var(--card-2); color: var(--text); border: 1px solid 
       const img = el("img");
       img.src = side.img;
       img.alt = "";
-      img.onerror = () => { img.style.visibility = "hidden"; };
+      // Если старый адрес картинок Steam не открылся, пробуем новый, потом скрываем
+      img.onerror = () => {
+        if (!img.dataset.retry && img.src.includes("steamcdn-a.akamaihd.net")) {
+          img.dataset.retry = "1";
+          img.src = img.src.replace("steamcdn-a.akamaihd.net", "cdn.akamai.steamstatic.com");
+        } else {
+          img.style.visibility = "hidden";
+        }
+      };
       card.appendChild(img);
       card.appendChild(el("div", "qn", side.n));
 
